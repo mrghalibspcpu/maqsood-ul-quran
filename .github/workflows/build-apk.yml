@@ -7,6 +7,9 @@ on:
       - 'arena/**'
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build-apk:
     runs-on: ubuntu-latest
@@ -28,13 +31,31 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Accept licenses & install SDK 35
+      - name: Configure preinstalled Android SDK 35
         run: |
-          yes | sdkmanager --licenses > /dev/null 2>&1 || true
-          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+          SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "Using Android SDK at: $SDK_DIR"
+          ls -la "$SDK_DIR" || true
+          ls -la "$SDK_DIR/platforms" || true
+          ls -la "$SDK_DIR/build-tools" || true
+          echo "ANDROID_HOME=$SDK_DIR" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_DIR" >> "$GITHUB_ENV"
+          echo "sdk.dir=$SDK_DIR" > android/local.properties
+          SDKMANAGER=""
+          if [ -x "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" ]; then
+            SDKMANAGER="$SDK_DIR/cmdline-tools/latest/bin/sdkmanager"
+          elif command -v sdkmanager >/dev/null 2>&1; then
+            SDKMANAGER="$(command -v sdkmanager)"
+          else
+            FOUND="$(find "$SDK_DIR/cmdline-tools" -name sdkmanager -type f 2>/dev/null | head -n 1 || true)"
+            SDKMANAGER="$FOUND"
+          fi
+          if [ -n "$SDKMANAGER" ]; then
+            yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
+            if [ ! -d "$SDK_DIR/platforms/android-35" ] || [ ! -d "$SDK_DIR/build-tools/35.0.0" ]; then
+              "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0"
+            fi
+          fi
 
       - name: Install npm dependencies
         run: npm ci
@@ -81,3 +102,15 @@ jobs:
           name: Maqsood-ul-Quran-APK
           path: Maqsood-ul-Quran-v1.0.0.apk
           retention-days: 90
+
+      - name: Publish ready-to-install APK Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="maqsood-ul-quran-v1.0.0"
+          gh release delete "$TAG" --yes --cleanup-tag || true
+          gh release create "$TAG" "Maqsood-ul-Quran-v1.0.0.apk" \
+            --target "${{ github.sha }}" \
+            --title "Maqsood ul Quran v1.0.0 (Android APK)" \
+            --notes "Ready-to-install signed Android APK for **Maqsood ul Quran** (مقصود القرآن) — includes complete offline DB (114 surahs, 6,236 ayahs, 30 paras, 14 sajdahs, 68 corrections), Al Qalam Quran Majeed font, Jameel Noori Nastaleeq font, dark ocean glassmorphic UI, 6 Qaris Tilawat player, bookmarks, notes, and offline search." \
+            --latest
