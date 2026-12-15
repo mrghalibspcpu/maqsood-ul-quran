@@ -85,7 +85,13 @@ jobs:
 
       - name: Build signed Release APK
         working-directory: android
-        run: ./gradlew assembleRelease --stacktrace --no-daemon
+        run: |
+          set -o pipefail
+          ./gradlew assembleRelease --stacktrace --no-daemon 2>&1 | tee /tmp/gradle.log || {
+            ERR=$(grep -E "error:|FAILURE:|What went wrong|Lint found" -A 4 /tmp/gradle.log | head -n 40 | tr '\n' ' ')
+            echo "::error::Gradle failed: $ERR"
+            exit 1
+          }
 
       - name: Verify and rename APK
         run: |
