@@ -1,7 +1,7 @@
 {
   "name": "maqsood-ul-quran",
   "private": true,
-  "version": "2.0.1",
+  "version": "2.0.2",
   "description": "Maqsood ul Quran - Non-sectarian Urdu translation of the Holy Quran with Arabic text, Tilawat audio, bookmarks, search & offline reading.",
   "type": "module",
   "scripts": {

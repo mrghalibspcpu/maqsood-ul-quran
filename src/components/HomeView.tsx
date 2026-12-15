@@ -1,10 +1,9 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Bookmark,
   BookMarked,
   Heart,
   LayoutGrid,
-  Plus,
   Search,
   Settings,
 } from 'lucide-react';
@@ -17,7 +16,8 @@ import { PlayerCard } from './PlayerCard';
 
 interface HomeViewProps {
   surahs: SurahMeta[];
-  favorites: number[];
+  favorites: number[]; // Always 6+ visible Surahs (user favorites + defaults)
+  userFavorites: number[]; // Explicit user-pinned favorites
   bookmarksCount: number;
   lastRead: LastRead | null;
   audio: AudioPlayerState;
@@ -38,6 +38,7 @@ interface HomeViewProps {
 export const HomeView: React.FC<HomeViewProps> = ({
   surahs,
   favorites,
+  userFavorites,
   bookmarksCount,
   lastRead,
   audio,
@@ -47,13 +48,53 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onCycleSpeed,
   onOpenSurah,
   onToggleFavorite,
-  onOpenFavoritesPicker,
   onOpenSearch,
   onOpenBookmarks,
   onOpenIndex,
   onOpenSettings,
   onResumeLastRead,
 }) => {
+  const [lowerBlurred, setLowerBlurred] = useState(false);
+  const blurTimerRef = useRef<number | null>(null);
+
+  const clearBlurTimer = () => {
+    if (blurTimerRef.current !== null) {
+      window.clearTimeout(blurTimerRef.current);
+      blurTimerRef.current = null;
+    }
+  };
+
+  // Auto-blur lower home interface 2s after tilawat begins; clear immediately when paused/stopped
+  useEffect(() => {
+    clearBlurTimer();
+    if (audio.isPlaying) {
+      blurTimerRef.current = window.setTimeout(() => {
+        setLowerBlurred(true);
+      }, 2000);
+    } else {
+      setLowerBlurred(false);
+    }
+    return clearBlurTimer;
+  }, [audio.isPlaying]);
+
+  // Wake lower area on tap & re-blur after 5s of inactivity while still playing
+  const scheduleReblur = () => {
+    clearBlurTimer();
+    if (audio.isPlaying) {
+      blurTimerRef.current = window.setTimeout(() => {
+        setLowerBlurred(true);
+      }, 5000);
+    }
+  };
+
+  const handleLowerInteraction = () => {
+    if (!audio.isPlaying) return;
+    if (lowerBlurred) {
+      setLowerBlurred(false);
+    }
+    scheduleReblur();
+  };
+
   const surahs1To56 = useMemo(() => surahs.filter((s) => s.n >= 1 && s.n <= 56), [surahs]);
   const surahs114To57 = useMemo(
     () => surahs.filter((s) => s.n >= 57 && s.n <= 114).sort((a, b) => b.n - a.n),
@@ -71,8 +112,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
     [favorites, surahs],
   );
 
-  const emptyFavSlots = Math.max(0, 5 - favoriteSurahs.length);
-
   const handleCardPress = (surahNum: number, ayahNum?: number) => {
     void hapticTap('light');
     onOpenSurah(surahNum, ayahNum);
@@ -80,7 +119,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
   return (
     <div className="home-shell">
-      {/* Container 1 — Top-most Tilawat Listening Panel (no header above it!) */}
+      {/* Container 1 — Always crystal sharp during Tilawat! */}
       <PlayerCard
         audio={audio}
         surahs={surahs}
@@ -92,190 +131,201 @@ export const HomeView: React.FC<HomeViewProps> = ({
         onOpenReader={onOpenSurah}
       />
 
-      {/* Row 2 — Most Famous Surahs (circular glass bubbles, NO caption text above!) */}
-      <div className="bubble-row scroll-x" dir="ltr" aria-label="مشہور سورتیں">
-        {FAMOUS_SURAHS.map((item) => {
-          const isPlayingThis = audio.surahNumber === item.surah && audio.isPlaying && !item.ayah;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              className={`glass-bubble ${isPlayingThis ? 'bubble-playing' : ''}`}
-              onClick={() => handleCardPress(item.surah, item.ayah)}
-              onContextMenu={(e) => {
-                e.preventDefault();
-                void hapticTap('medium');
-                if (!item.ayah) onToggleFavorite(item.surah);
-              }}
-            >
-              <span className="bubble-num">{toUrduDigits(item.surah)}</span>
-              <span className="bubble-name ar-text">{item.labelAr}</span>
-              {item.ayah && <span className="bubble-sub ur-text">{toUrduDigits(item.ayah)}</span>}
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Row 3 — Surahs 1 to 56 (sharp-cornered horizontal-name glass cards, NO caption text!) */}
-      <div className="pillar-row scroll-x" dir="ltr" aria-label="سورتیں ۱ تا ۵۶">
-        {surahs1To56.map((s) => {
-          const isFav = favorites.includes(s.n);
-          const isCurrent = audio.surahNumber === s.n;
-          return (
-            <button
-              key={s.n}
-              type="button"
-              className={`glass-pillar sharp-box ${isCurrent ? 'pillar-current' : ''} ${isFav ? 'pillar-fav' : ''}`}
-              onClick={() => handleCardPress(s.n)}
-              onContextMenu={(e) => {
-                e.preventDefault();
-                void hapticTap('medium');
-                onToggleFavorite(s.n);
-              }}
-            >
-              <span className="pillar-num">{s.n}</span>
-              <span className="pillar-name-wrap">
-                <span className="pillar-name ar-text">{s.arShort}</span>
-              </span>
-              <span className="pillar-bottom">
-                {isFav ? (
-                  <Heart size={8} fill="currentColor" className="pillar-heart" />
-                ) : (
-                  <span className="pillar-ayahs">{toUrduDigits(s.ac)}</span>
-                )}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Row 4 — Surahs 114 down to 57 Reverse List (sharp-cornered horizontal-name glass cards!) */}
-      <div className="pillar-row scroll-x" dir="ltr" aria-label="سورتیں ۱۱۴ تا ۵۷">
-        {surahs114To57.map((s) => {
-          const isFav = favorites.includes(s.n);
-          const isCurrent = audio.surahNumber === s.n;
-          return (
-            <button
-              key={s.n}
-              type="button"
-              className={`glass-pillar pillar-alt sharp-box ${isCurrent ? 'pillar-current' : ''} ${isFav ? 'pillar-fav' : ''}`}
-              onClick={() => handleCardPress(s.n)}
-              onContextMenu={(e) => {
-                e.preventDefault();
-                void hapticTap('medium');
-                onToggleFavorite(s.n);
-              }}
-            >
-              <span className="pillar-num">{s.n}</span>
-              <span className="pillar-name-wrap">
-                <span className="pillar-name ar-text">{s.arShort}</span>
-              </span>
-              <span className="pillar-bottom">
-                {isFav ? (
-                  <Heart size={8} fill="currentColor" className="pillar-heart" />
-                ) : (
-                  <span className="pillar-ayahs">{toUrduDigits(s.ac)}</span>
-                )}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Row 5 — User's Favorite Surahs (circular glass bubbles, NO caption text!) */}
-      <div className="bubble-row scroll-x" dir="ltr" aria-label="پسندیدہ سورتیں">
-        {favoriteSurahs.map((s) => (
+      {/* Lower Home Interface (Rows 2–7) — Auto-blurs after 2s of active playing! */}
+      <div
+        className={`home-lower-area ${lowerBlurred ? 'lower-blurred' : ''}`}
+        onPointerDownCapture={handleLowerInteraction}
+        onScrollCapture={handleLowerInteraction}
+      >
+        {/* Overlay interceptor while blurred: first tap gently unblurs without triggering an accidental click */}
+        {lowerBlurred && (
           <button
-            key={s.n}
             type="button"
-            className="glass-bubble bubble-fav"
-            onClick={() => handleCardPress(s.n)}
-            onContextMenu={(e) => {
-              e.preventDefault();
-              void hapticTap('medium');
-              onToggleFavorite(s.n);
+            className="lower-wake-overlay"
+            onClick={(e) => {
+              e.stopPropagation();
+              setLowerBlurred(false);
+              scheduleReblur();
             }}
-          >
-            <span className="bubble-fav-dot">
-              <Heart size={8} fill="currentColor" />
-            </span>
-            <span className="bubble-num">{toUrduDigits(s.n)}</span>
-            <span className="bubble-name ar-text">{s.arShort}</span>
-          </button>
-        ))}
+            aria-label="نارمل ویو پر واپس جائیں"
+          />
+        )}
 
-        {Array.from({ length: emptyFavSlots }).map((_, idx) => (
-          <button
-            key={`empty-${idx}`}
-            type="button"
-            className="glass-bubble bubble-empty"
+        {/* Row 2 — Most Famous Surahs (circular glass bubbles) */}
+        <div className="bubble-row scroll-x" dir="ltr" aria-label="مشہور سورتیں">
+          {FAMOUS_SURAHS.map((item) => {
+            const isPlayingThis = audio.surahNumber === item.surah && audio.isPlaying && !item.ayah;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                className={`glass-bubble ${isPlayingThis ? 'bubble-playing' : ''}`}
+                onClick={() => handleCardPress(item.surah, item.ayah)}
+                onContextMenu={(e) => {
+                  e.preventDefault();
+                  void hapticTap('medium');
+                  if (!item.ayah) onToggleFavorite(item.surah);
+                }}
+              >
+                <span className="bubble-num">{toUrduDigits(item.surah)}</span>
+                <span className="bubble-name ar-text">{item.labelAr}</span>
+                {item.ayah && <span className="bubble-sub ur-text">{toUrduDigits(item.ayah)}</span>}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Row 3 — Surahs 1 to 56 (6 tall sharp-cornered liquid-glass boxes) */}
+        <div className="pillar-row scroll-x" dir="ltr" aria-label="سورتیں ۱ تا ۵۶">
+          {surahs1To56.map((s) => {
+            const isFav = userFavorites.includes(s.n);
+            const isCurrent = audio.surahNumber === s.n;
+            return (
+              <button
+                key={s.n}
+                type="button"
+                className={`glass-pillar sharp-box ${isCurrent ? 'pillar-current' : ''} ${isFav ? 'pillar-fav' : ''}`}
+                onClick={() => handleCardPress(s.n)}
+                onContextMenu={(e) => {
+                  e.preventDefault();
+                  void hapticTap('medium');
+                  onToggleFavorite(s.n);
+                }}
+              >
+                <span className="pillar-num">{s.n}</span>
+                <span className="pillar-name-wrap">
+                  <span className="pillar-name ar-text">{s.arShort}</span>
+                </span>
+                <span className="pillar-bottom">
+                  {isFav ? (
+                    <Heart size={9} fill="currentColor" className="pillar-heart" />
+                  ) : (
+                    <span className="pillar-ayahs">{toUrduDigits(s.ac)}</span>
+                  )}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Row 4 — Surahs 114 down to 57 Reverse List (6 tall sharp-cornered liquid-glass boxes) */}
+        <div className="pillar-row scroll-x" dir="ltr" aria-label="سورتیں ۱۱۴ تا ۵۷">
+          {surahs114To57.map((s) => {
+            const isFav = userFavorites.includes(s.n);
+            const isCurrent = audio.surahNumber === s.n;
+            return (
+              <button
+                key={s.n}
+                type="button"
+                className={`glass-pillar pillar-alt sharp-box ${isCurrent ? 'pillar-current' : ''} ${isFav ? 'pillar-fav' : ''}`}
+                onClick={() => handleCardPress(s.n)}
+                onContextMenu={(e) => {
+                  e.preventDefault();
+                  void hapticTap('medium');
+                  onToggleFavorite(s.n);
+                }}
+              >
+                <span className="pillar-num">{s.n}</span>
+                <span className="pillar-name-wrap">
+                  <span className="pillar-name ar-text">{s.arShort}</span>
+                </span>
+                <span className="pillar-bottom">
+                  {isFav ? (
+                    <Heart size={9} fill="currentColor" className="pillar-heart" />
+                  ) : (
+                    <span className="pillar-ayahs">{toUrduDigits(s.ac)}</span>
+                  )}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Row 5 — Favorites Surahs (ALWAYS 6+ filled! User favorites replace defaults seamlessly) */}
+        <div className="bubble-row scroll-x" dir="ltr" aria-label="پسندیدہ سورتیں">
+          {favoriteSurahs.map((s) => {
+            const isUserPinned = userFavorites.includes(s.n);
+            return (
+              <button
+                key={s.n}
+                type="button"
+                className={`glass-bubble bubble-fav ${isUserPinned ? 'bubble-user-pinned' : ''}`}
+                onClick={() => handleCardPress(s.n)}
+                onContextMenu={(e) => {
+                  e.preventDefault();
+                  void hapticTap('medium');
+                  onToggleFavorite(s.n);
+                }}
+              >
+                {isUserPinned && (
+                  <span className="bubble-fav-dot">
+                    <Heart size={8} fill="currentColor" />
+                  </span>
+                )}
+                <span className="bubble-num">{toUrduDigits(s.n)}</span>
+                <span className="bubble-name ar-text">{s.arShort}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Row 6 — Sharp-Cornered Glass Search Bar */}
+        <button
+          type="button"
+          className="glass-search-bar sharp-box"
+          onClick={() => {
+            void hapticTap('light');
+            onOpenSearch();
+          }}
+          aria-label="تلاش کریں"
+        >
+          <span className="search-corner-accent" aria-hidden="true" />
+          <span className="search-placeholder ur-text">
+            سورۃ، آیت، اردو ترجمہ، عربی یا رومن تلاش کریں۔۔۔
+          </span>
+          <span className="search-glass-icon" aria-hidden="true">
+            <Search size={17} />
+          </span>
+        </button>
+
+        {/* Row 7 — 4 Large Tightly-Spaced Hexagonal Glass Buttons */}
+        <nav className="hex-row" aria-label="فوری بٹنز" dir="ltr">
+          <GlassHexButton
+            icon={<Settings size={19} />}
+            label="ترتیبات"
             onClick={() => {
               void hapticTap('light');
-              onOpenFavoritesPicker();
+              onOpenSettings();
             }}
-            aria-label="پسندیدہ سورۃ شامل کریں"
-          >
-            <Plus size={16} className="bubble-plus" />
-          </button>
-        ))}
+          />
+          <GlassHexButton
+            icon={<BookMarked size={19} />}
+            label="آخری مطالعہ"
+            badge={lastRead ? toUrduDigits(lastRead.surah) : undefined}
+            onClick={() => {
+              void hapticTap('light');
+              onResumeLastRead();
+            }}
+          />
+          <GlassHexButton
+            icon={<LayoutGrid size={19} />}
+            label="فہرست"
+            onClick={() => {
+              void hapticTap('light');
+              onOpenIndex();
+            }}
+          />
+          <GlassHexButton
+            icon={<Bookmark size={19} />}
+            label="بک مارکس"
+            badge={bookmarksCount > 0 ? toUrduDigits(bookmarksCount) : undefined}
+            onClick={() => {
+              void hapticTap('light');
+              onOpenBookmarks();
+            }}
+          />
+        </nav>
       </div>
-
-      {/* Row 6 — Sharp-Cornered Glass Search Bar */}
-      <button
-        type="button"
-        className="glass-search-bar sharp-box"
-        onClick={() => {
-          void hapticTap('light');
-          onOpenSearch();
-        }}
-        aria-label="تلاش کریں"
-      >
-        <span className="search-corner-accent" aria-hidden="true" />
-        <span className="search-placeholder ur-text">
-          سورۃ، آیت، اردو ترجمہ یا عربی تلاش کریں۔۔۔
-        </span>
-        <span className="search-glass-icon" aria-hidden="true">
-          <Search size={17} />
-        </span>
-      </button>
-
-      {/* Row 7 — 4 Hexagonal Glass Buttons */}
-      <nav className="hex-row" aria-label="فوری بٹنز" dir="ltr">
-        <GlassHexButton
-          icon={<Settings size={18} />}
-          label="ترتیبات"
-          onClick={() => {
-            void hapticTap('light');
-            onOpenSettings();
-          }}
-        />
-        <GlassHexButton
-          icon={<BookMarked size={18} />}
-          label="آخری مطالعہ"
-          badge={lastRead ? toUrduDigits(lastRead.surah) : undefined}
-          onClick={() => {
-            void hapticTap('light');
-            onResumeLastRead();
-          }}
-        />
-        <GlassHexButton
-          icon={<LayoutGrid size={18} />}
-          label="فہرست"
-          onClick={() => {
-            void hapticTap('light');
-            onOpenIndex();
-          }}
-        />
-        <GlassHexButton
-          icon={<Bookmark size={18} />}
-          label="بک مارکس"
-          badge={bookmarksCount > 0 ? toUrduDigits(bookmarksCount) : undefined}
-          onClick={() => {
-            void hapticTap('light');
-            onOpenBookmarks();
-          }}
-        />
-      </nav>
     </div>
   );
 };

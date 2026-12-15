@@ -1,19 +1,21 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { WALLPAPERS } from './lib/constants';
 import { loadMetaBundle, loadPreparedSearchIndex } from './lib/dataLoader';
+import { extractPaletteFromImage } from './lib/themeColor';
 import {
   configureNativeChrome,
   registerBackButton,
   type UpdateDownloadEvent,
 } from './lib/native';
 import {
+  buildVisibleFavorites,
   loadBookmarks,
-  loadFavorites,
   loadLastRead,
   loadNotes,
   loadRecentSearches,
   loadSettings,
   loadStats,
+  loadUserFavorites,
   recordSurahOpen,
   saveBookmarks,
   saveFavorites,
@@ -57,7 +59,8 @@ export const App: React.FC = () => {
   const [ready, setReady] = useState(false);
 
   const [settings, setSettings] = useState<AppSettings>(() => loadSettings());
-  const [favorites, setFavorites] = useState<number[]>(() => loadFavorites());
+  const [userFavorites, setUserFavorites] = useState<number[]>(() => loadUserFavorites());
+  const favorites = React.useMemo(() => buildVisibleFavorites(userFavorites), [userFavorites]);
   const [bookmarks, setBookmarks] = useState<Bookmark[]>(() => loadBookmarks());
   const [notes, setNotes] = useState<Record<string, AyahNote>>(() => loadNotes());
   const [lastRead, setLastRead] = useState<LastRead | null>(() => loadLastRead());
@@ -152,14 +155,41 @@ export const App: React.FC = () => {
     }
   }, [notify]);
 
-  // Apply dynamic glass transparency CSS variables
+  // Apply theme-synced liquid glass colors + dynamic custom wallpaper color extraction
   useEffect(() => {
     const level = Math.max(0, Math.min(100, settings.glassLevel));
-    const alpha = (0.07 + (level / 100) * 0.24).toFixed(3);
-    const soft = (0.05 + (level / 100) * 0.16).toFixed(3);
-    document.documentElement.style.setProperty('--glass-alpha', alpha);
-    document.documentElement.style.setProperty('--glass-alpha-soft', soft);
-  }, [settings.glassLevel]);
+    const alpha = (0.12 + (level / 100) * 0.24).toFixed(3);
+    const soft = (0.08 + (level / 100) * 0.16).toFixed(3);
+    const root = document.documentElement;
+    root.style.setProperty('--glass-alpha', alpha);
+    root.style.setProperty('--glass-alpha-soft', soft);
+
+    if (settings.wallpaper === 'custom' && settings.customWallpaper) {
+      let active = true;
+      extractPaletteFromImage(settings.customWallpaper).then((p) => {
+        if (!active) return;
+        root.style.setProperty('--accent', p.accent);
+        root.style.setProperty('--accent-bright', p.accentBright);
+        root.style.setProperty('--glass-rgb', p.glassRgb);
+        root.style.setProperty('--edge-rgb', p.edgeRgb);
+        root.style.setProperty('--tint-rgb', p.tintRgb);
+      });
+      return () => {
+        active = false;
+      };
+    }
+
+    const p =
+      settings.wallpaper !== 'custom' && WALLPAPERS[settings.wallpaper]
+        ? WALLPAPERS[settings.wallpaper].palette
+        : WALLPAPERS.sapphire.palette;
+    root.style.setProperty('--accent', p.accent);
+    root.style.setProperty('--accent-bright', p.accentBright);
+    root.style.setProperty('--glass-rgb', p.glassRgb);
+    root.style.setProperty('--edge-rgb', p.edgeRgb);
+    root.style.setProperty('--tint-rgb', p.tintRgb);
+    return undefined;
+  }, [settings.customWallpaper, settings.glassLevel, settings.wallpaper]);
 
   // Handle Android hardware back button gracefully
   useEffect(() => {
@@ -217,15 +247,16 @@ export const App: React.FC = () => {
 
   const toggleFavorite = useCallback(
     (surahNumber: number) => {
-      setFavorites((prev) => {
+      setUserFavorites((prev) => {
         const exists = prev.includes(surahNumber);
-        const next = exists ? prev.filter((n) => n !== surahNumber) : [...prev, surahNumber];
+        // Put newly pinned favorites FIRST so they visibly replace 1 default Surah in Row 5!
+        const next = exists ? prev.filter((n) => n !== surahNumber) : [surahNumber, ...prev];
         saveFavorites(next);
         const sm = surahs.find((s) => s.n === surahNumber);
         notify(
           exists
             ? `${sm?.ur ?? 'سورۃ'} پسندیدہ سے ہٹائی گئی`
-            : `${sm?.ur ?? 'سورۃ'} پسندیدہ میں شامل`,
+            : `${sm?.ur ?? 'سورۃ'} پسندیدہ میں شامل (ڈیفالٹ تبدیل)`,
         );
         return next;
       });
@@ -341,7 +372,7 @@ export const App: React.FC = () => {
 
   const reloadAllUserData = useCallback(() => {
     setSettings(loadSettings());
-    setFavorites(loadFavorites());
+    setUserFavorites(loadUserFavorites());
     setBookmarks(loadBookmarks());
     setNotes(loadNotes());
     setLastRead(loadLastRead());
@@ -392,7 +423,7 @@ export const App: React.FC = () => {
             initialAyah={readerTarget.ayah}
             surahs={surahs}
             settings={settings}
-            favorites={favorites}
+            favorites={userFavorites}
             bookmarks={bookmarks}
             notes={notes}
             audio={audio}
@@ -410,6 +441,7 @@ export const App: React.FC = () => {
           <HomeView
             surahs={surahs}
             favorites={favorites}
+            userFavorites={userFavorites}
             bookmarksCount={bookmarks.length}
             lastRead={lastRead}
             audio={audio}
@@ -440,6 +472,11 @@ export const App: React.FC = () => {
             onAddRecent={addRecentSearch}
             onClearRecent={clearRecentSearches}
             onSelectResult={(s, a) => openSurah(s, a)}
+            onPlayResult={(s, a) => {
+              setActiveModal(null);
+              void audio.selectSurah(s, true, a);
+              notify('تلاوت شروع کی گئی');
+            }}
             onClose={() => setActiveModal(null)}
           />
         )}
@@ -448,7 +485,7 @@ export const App: React.FC = () => {
           <IndexModal
             surahs={surahs}
             sajdahs={sajdahs}
-            favorites={favorites}
+            favorites={userFavorites}
             stats={stats}
             onToggleFavorite={toggleFavorite}
             onOpenSurah={(s, a) => openSurah(s, a)}
@@ -466,7 +503,7 @@ export const App: React.FC = () => {
             surahs={surahs}
             bookmarks={bookmarks}
             notes={notes}
-            favorites={favorites}
+            favorites={userFavorites}
             onOpenSurah={(s, a) => openSurah(s, a)}
             onRemoveBookmark={removeBookmarkByKey}
             onDeleteNote={deleteNoteByKey}

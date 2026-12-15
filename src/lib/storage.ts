@@ -1,9 +1,10 @@
 import type { AppSettings, AyahNote, Bookmark, LastRead, ReadingStats } from '../types/quran';
-import { DEFAULT_SETTINGS, WALLPAPERS } from './constants';
+import { DEFAULT_FAVORITES, DEFAULT_SETTINGS, WALLPAPERS } from './constants';
 
 const KEYS = {
   settings: 'muq_settings_v2',
   favorites: 'muq_favorites_v1',
+  userFavorites: 'muq_user_favorites_v2',
   bookmarks: 'muq_bookmarks_v1',
   notes: 'muq_notes_v1',
   lastRead: 'muq_last_read_v1',
@@ -43,12 +44,42 @@ export function saveSettings(settings: AppSettings): void {
   writeJson(KEYS.settings, settings);
 }
 
+/**
+ * Returns the user's explicit favorite Surahs (excluding auto-backfilled defaults).
+ * Migrates cleanly from legacy `muq_favorites_v1` if present.
+ */
+export function loadUserFavorites(): number[] {
+  const v2 = readJson<number[] | null>(KEYS.userFavorites, null);
+  if (Array.isArray(v2)) {
+    return v2.filter((n) => Number.isInteger(n) && n >= 1 && n <= 114);
+  }
+  const legacy = readJson<number[]>(KEYS.favorites, []);
+  return Array.isArray(legacy)
+    ? legacy.filter((n) => Number.isInteger(n) && n >= 1 && n <= 114)
+    : [];
+}
+
+/**
+ * Computes the visible 6+ Favorites list: user favorites come FIRST,
+ * and remaining slots up to 6 are filled with DEFAULT_FAVORITES so
+ * the Favorites row is NEVER empty. When the user favorites a new Surah,
+ * one default Surah is automatically dropped/replaced!
+ */
+export function buildVisibleFavorites(userFavorites: number[]): number[] {
+  const visible = [...userFavorites];
+  for (const def of DEFAULT_FAVORITES) {
+    if (visible.length >= 6) break;
+    if (!visible.includes(def)) visible.push(def);
+  }
+  return visible;
+}
+
 export function loadFavorites(): number[] {
-  const fav = readJson<number[]>(KEYS.favorites, []);
-  return Array.isArray(fav) ? fav.filter((n) => Number.isInteger(n) && n >= 1 && n <= 114) : [];
+  return buildVisibleFavorites(loadUserFavorites());
 }
 
 export function saveFavorites(favorites: number[]): void {
+  writeJson(KEYS.userFavorites, favorites);
   writeJson(KEYS.favorites, favorites);
 }
 
@@ -143,10 +174,10 @@ export interface BackupPayload {
 
 export function buildBackupPayload(): BackupPayload {
   return {
-    version: 1,
+    version: 2,
     exportedAt: new Date().toISOString(),
     settings: loadSettings(),
-    favorites: loadFavorites(),
+    favorites: loadUserFavorites(),
     bookmarks: loadBookmarks(),
     notes: loadNotes(),
     lastRead: loadLastRead(),

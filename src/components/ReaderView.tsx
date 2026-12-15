@@ -550,14 +550,6 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
                           ayahRefs.current[a.a] = el;
                         }}
                         className={`mushaf-ayah ${isActiveAudio ? 'mushaf-active' : ''} ${highlightAyah === a.a ? 'mushaf-highlight' : ''}`}
-                        onClick={() => {
-                          if (didLongPressRef.current) {
-                            didLongPressRef.current = false;
-                            return;
-                          }
-                          onLastReadChange(surahNumber, a.a, a.p);
-                          void audio.playAyah(surahNumber, a, ayahs);
-                        }}
                         onContextMenu={(e) => {
                           e.preventDefault();
                           void hapticTap('medium');

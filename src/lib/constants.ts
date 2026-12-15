@@ -168,62 +168,115 @@ export const QARIS: Qari[] = [
   },
 ];
 
-export const APP_VERSION = '2.0.1';
-export const APP_VERSION_CODE = 3;
+export const APP_VERSION = '2.0.2';
+export const APP_VERSION_CODE = 4;
 export const GITHUB_REPO = 'mrghalibspcpu/maqsood-ul-quran';
+
+/** 6 default Surahs filling Row 5 so the Favorites row is never empty. */
+export const DEFAULT_FAVORITES: number[] = [32, 44, 59, 19, 78, 112];
+
+export interface ThemePalette {
+  accent: string;
+  accentBright: string;
+  glassRgb: string;
+  edgeRgb: string;
+  tintRgb: string;
+}
 
 export const WALLPAPERS: Record<
   Exclude<WallpaperTheme, 'custom'>,
-  { labelUr: string; subtitleUr: string; bgImage: string; bgClass: string; accent: string }
+  { labelUr: string; subtitleUr: string; bgImage: string; bgClass: string; palette: ThemePalette }
 > = {
   sapphire: {
     labelUr: 'نیلگوں گہرائی',
     subtitleUr: 'گہرا نیلا پانی',
     bgImage: './assets/wallpaper-sapphire-depths.jpg',
     bgClass: 'wp-ocean',
-    accent: '#38bdf8',
+    palette: {
+      accent: '#38bdf8',
+      accentBright: '#a5f3fc',
+      glassRgb: '10, 46, 78',
+      edgeRgb: '165, 236, 255',
+      tintRgb: '56, 189, 248',
+    },
   },
   ocean: {
     labelUr: 'نیلا سمندر',
     subtitleUr: 'آبی لہروں کی روشنی',
     bgImage: './assets/wallpaper-dark-ocean.jpg',
     bgClass: 'wp-ocean',
-    accent: '#0ea5e9',
+    palette: {
+      accent: '#0ea5e9',
+      accentBright: '#bae6fd',
+      glassRgb: '6, 40, 68',
+      edgeRgb: '148, 224, 255',
+      tintRgb: '14, 165, 233',
+    },
   },
   amethyst: {
     labelUr: 'شاہی جامنی',
     subtitleUr: 'گہرا بنفشی ریشم',
     bgImage: './assets/wallpaper-royal-amethyst.jpg',
     bgClass: 'wp-amethyst',
-    accent: '#a78bfa',
+    palette: {
+      accent: '#a78bfa',
+      accentBright: '#ddd6fe',
+      glassRgb: '44, 18, 76',
+      edgeRgb: '216, 196, 255',
+      tintRgb: '167, 139, 250',
+    },
   },
   crimson: {
     labelUr: 'گہرا عنابی',
     subtitleUr: 'یاقوتی روشنی کی لہریں',
     bgImage: './assets/wallpaper-deep-crimson.jpg',
     bgClass: 'wp-crimson',
-    accent: '#fb7185',
+    palette: {
+      accent: '#fb7185',
+      accentBright: '#fecdd3',
+      glassRgb: '72, 14, 28',
+      edgeRgb: '255, 190, 204',
+      tintRgb: '244, 63, 94',
+    },
   },
   amber: {
     labelUr: 'سنہرا سیاہ',
     subtitleUr: 'سیاہ شیشہ اور سنہری نور',
     bgImage: './assets/wallpaper-obsidian-gold.jpg',
     bgClass: 'wp-amber',
-    accent: '#fbbf24',
+    palette: {
+      accent: '#fbbf24',
+      accentBright: '#fde68a',
+      glassRgb: '56, 38, 12',
+      edgeRgb: '255, 224, 150',
+      tintRgb: '245, 158, 11',
+    },
   },
   aurora: {
     labelUr: 'ارورا فیروزی',
     subtitleUr: 'ستارے اور فیروزی روشنی',
     bgImage: './assets/wallpaper-aurora-teal.jpg',
     bgClass: 'wp-aurora',
-    accent: '#2dd4bf',
+    palette: {
+      accent: '#2dd4bf',
+      accentBright: '#99f6e4',
+      glassRgb: '8, 52, 56',
+      edgeRgb: '162, 246, 236',
+      tintRgb: '45, 212, 191',
+    },
   },
   rose: {
     labelUr: 'شبِ گلاب',
     subtitleUr: 'گہرا گلابی اور آلوبخارا',
     bgImage: './assets/wallpaper-rose-midnight.jpg',
     bgClass: 'wp-rose',
-    accent: '#f472b6',
+    palette: {
+      accent: '#f472b6',
+      accentBright: '#fbcfe8',
+      glassRgb: '68, 18, 50',
+      edgeRgb: '252, 194, 224',
+      tintRgb: '236, 72, 153',
+    },
   },
 };
 
@@ -286,16 +339,100 @@ export function normalizeForSearch(input: string): string {
     .replace(/[أإآٱٲٳٵ]/g, 'ا')
     .replace(/[ىيئېۍێے]/g, 'ی')
     .replace(/[كڪګ]/g, 'ک')
-    .replace(/[گ]/g, 'گ')
     .replace(/[ةۃھہهۀ]/g, 'ہ')
     .replace(/[ؤۄ]/g, 'و')
     .replace(/[ں]/g, 'ن')
-    .replace(/[ٹ]/g, 'ٹ')
-    .replace(/[ڈ]/g, 'ڈ')
-    .replace(/[ڑ]/g, 'ڑ')
+    .replace(/الرحمان/g, 'الرحمن')
+    .replace(/رحمان/g, 'رحمن')
+    .replace(/بی\s*شک/g, 'بیشک')
+    .replace(/زکو[اۃہت]/g, 'زکو')
+    .replace(/صلو[اۃہت]/g, 'صلو')
+    .replace(/صلا[ۃہت]/g, 'صلو')
+    .replace(/حیو[اۃہت]/g, 'حیو')
     .replace(/[.,;:!?()[\]{}"'«»﴿﴾،؛۔\-_/\\|@#]+/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+export const SEARCH_TERM_ALIASES: Record<string, string[]> = {
+  namaz: ['نماز', 'صلو'],
+  salah: ['نماز', 'صلو'],
+  salat: ['نماز', 'صلو'],
+  roza: ['روزہ', 'صوم', 'صیام'],
+  zakat: ['زکو'],
+  hajj: ['حج'],
+  sabr: ['صبر'],
+  shukr: ['شکر'],
+  shukar: ['شکر'],
+  jannat: ['جنت', 'باغات'],
+  jahannam: ['جہنم', 'دوزخ'],
+  dua: ['دعا', 'پکار'],
+  tawbah: ['توبہ'],
+  taubah: ['توبہ'],
+  toba: ['توبہ'],
+  rizq: ['رزق', 'روزی'],
+  rehman: ['رحمن'],
+  rahman: ['رحمن'],
+  rahim: ['رحیم'],
+  rehm: ['رحم'],
+  rehmat: ['رحمت'],
+  allah: ['اللہ'],
+  iman: ['ایمان'],
+  taqwa: ['تقوی'],
+  shirk: ['شرک'],
+  maut: ['موت'],
+  qiyamat: ['قیامت'],
+  walidain: ['والدین', 'مان باپ'],
+  parents: ['والدین', 'مان باپ'],
+  maghfirat: ['مغفرت', 'بخشش'],
+  maafi: ['معاف', 'بخشش', 'مغفرت'],
+  quran: ['قران'],
+  rasool: ['رسول'],
+  nabi: ['نبی'],
+  shaitan: ['شیطان'],
+  gunah: ['گناہ'],
+  angel: ['فرشت'],
+  farishtay: ['فرشت'],
+  musa: ['موسی'],
+  isa: ['عیسی'],
+  ibrahim: ['ابراہیم'],
+  yusuf: ['یوسف'],
+  nooh: ['نوح'],
+  muhammad: ['محمد'],
+  مان: ['مان', 'والدہ', 'والدین'],
+  باپ: ['باپ', 'والد', 'والدین'],
+  والدین: ['والدین', 'مان'],
+  بخشش: ['بخشش', 'مغفرت', 'معاف'],
+  مغفرت: ['مغفرت', 'بخشش'],
+  جہنم: ['جہنم', 'دوزخ', 'اگ'],
+  دوزخ: ['دوزخ', 'جہنم'],
+  نماز: ['نماز', 'صلو'],
+  روزہ: ['روزہ', 'صوم', 'روزی'],
+};
+
+export const FAMOUS_SEARCH_SHORTCUTS: Array<{
+  terms: string[];
+  surah: number;
+  ayah: number;
+  labelUr: string;
+}> = [
+  { terms: ['ایت الکرسی', 'ayatul kursi', 'ayat ul kursi', 'kursi'], surah: 2, ayah: 255, labelUr: 'آیت الکرسی' },
+  { terms: ['ایت نور', 'ayat noor', 'noor'], surah: 24, ayah: 35, labelUr: 'آیت نور' },
+  { terms: ['دعای یونس', 'دعا یونس', 'dua yunus', 'la ilaha illa anta'], surah: 21, ayah: 87, labelUr: 'دعائے یونسؑ' },
+  { terms: ['ربنا اتنا', 'rabbana atina'], surah: 2, ayah: 201, labelUr: 'دعائے ربنا آتنا' },
+  { terms: ['اخری ایات بقرہ', 'last two ayahs baqarah', 'amanar rasool'], surah: 2, ayah: 285, labelUr: 'آخری آیات البقرہ' },
+  { terms: ['فبای الاء', 'fabiayyi'], surah: 55, ayah: 13, labelUr: 'فَبِأَيِّ آلَاءِ رَبِّكُمَا' },
+];
+
+export function expandTokenVariants(token: string): string[] {
+  const norm = normalizeForSearch(token);
+  if (!norm) return [];
+  const out = new Set<string>([norm]);
+  const direct = SEARCH_TERM_ALIASES[token.toLowerCase()] ?? SEARCH_TERM_ALIASES[norm];
+  if (direct) {
+    direct.forEach((v) => out.add(normalizeForSearch(v)));
+  }
+  return Array.from(out).filter((v) => v.length > 0);
 }
 
 export function tokenizeSearchQuery(input: string): string[] {
