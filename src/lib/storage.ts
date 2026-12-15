@@ -1,5 +1,5 @@
 import type { AppSettings, AyahNote, Bookmark, LastRead, ReadingStats } from '../types/quran';
-import { DEFAULT_SETTINGS } from './constants';
+import { DEFAULT_SETTINGS, WALLPAPERS } from './constants';
 
 const KEYS = {
   settings: 'muq_settings_v2',
@@ -32,7 +32,11 @@ function writeJson<T>(key: string, value: T): void {
 
 export function loadSettings(): AppSettings {
   const saved = readJson<Partial<AppSettings>>(KEYS.settings, {});
-  return { ...DEFAULT_SETTINGS, ...saved };
+  const merged = { ...DEFAULT_SETTINGS, ...saved };
+  if (merged.wallpaper !== 'custom' && !(merged.wallpaper in WALLPAPERS)) {
+    merged.wallpaper = 'sapphire';
+  }
+  return merged;
 }
 
 export function saveSettings(settings: AppSettings): void {

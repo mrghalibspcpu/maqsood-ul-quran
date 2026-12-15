@@ -209,11 +209,19 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
     };
   }, [settings.keepScreenOn]);
 
+  // Scroll progress (rAF-throttled for buttery 120fps)
+  const scrollRafRef = useRef<number | null>(null);
+  const didLongPressRef = useRef(false);
+
   const handleScroll = () => {
-    const el = scrollRef.current;
-    if (!el) return;
-    const max = el.scrollHeight - el.clientHeight;
-    setScrollPct(max > 0 ? Math.min(100, (el.scrollTop / max) * 100) : 0);
+    if (scrollRafRef.current !== null) return;
+    scrollRafRef.current = window.requestAnimationFrame(() => {
+      scrollRafRef.current = null;
+      const el = scrollRef.current;
+      if (!el) return;
+      const max = el.scrollHeight - el.clientHeight;
+      setScrollPct(max > 0 ? Math.min(100, (el.scrollTop / max) * 100) : 0);
+    });
   };
 
   const handleJump = (e: React.FormEvent) => {
@@ -230,13 +238,15 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
   // Long press handlers
   const startLongPress = (a: Ayah) => {
     touchMovedRef.current = false;
+    didLongPressRef.current = false;
     if (longPressTimerRef.current) window.clearTimeout(longPressTimerRef.current);
     longPressTimerRef.current = window.setTimeout(() => {
       if (!touchMovedRef.current) {
+        didLongPressRef.current = true;
         void hapticTap('medium');
         setContextAyah(a);
       }
-    }, 460);
+    }, 430);
   };
 
   const cancelLongPress = () => {
@@ -541,6 +551,10 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
                         }}
                         className={`mushaf-ayah ${isActiveAudio ? 'mushaf-active' : ''} ${highlightAyah === a.a ? 'mushaf-highlight' : ''}`}
                         onClick={() => {
+                          if (didLongPressRef.current) {
+                            didLongPressRef.current = false;
+                            return;
+                          }
                           onLastReadChange(surahNumber, a.a, a.p);
                           void audio.playAyah(surahNumber, a, ayahs);
                         }}
@@ -762,6 +776,10 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
             </div>
 
             <div className="ctx-preview ar-text">{contextAyah.ar}</div>
+            <div className="ctx-translation-box sharp-box">
+              <span className="ctx-tr-label ur-text">اردو ترجمہ</span>
+              <div className="ctx-tr-text ur-text">{contextAyah.ur}</div>
+            </div>
 
             {/* Bookmark color strip */}
             <div className="ctx-color-strip">

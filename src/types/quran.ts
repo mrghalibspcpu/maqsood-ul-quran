@@ -151,11 +151,11 @@ export type DisplayMode = 'both' | 'arabic' | 'urdu' | 'mushaf';
 export type WallpaperTheme =
   | 'sapphire'
   | 'ocean'
-  | 'mosque'
-  | 'marble'
-  | 'desert'
-  | 'emerald'
-  | 'obsidian'
+  | 'amethyst'
+  | 'crimson'
+  | 'amber'
+  | 'aurora'
+  | 'rose'
   | 'custom';
 export type RepeatMode = 'off' | 'surah' | 'ayah';
 export type PlayScope = 'surah' | 'ayah' | 'range';

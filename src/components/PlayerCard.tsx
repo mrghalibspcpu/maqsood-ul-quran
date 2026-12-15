@@ -1,6 +1,5 @@
 import React, { useMemo, useState } from 'react';
 import {
-  BookOpen,
   ChevronDown,
   Loader2,
   Moon,
@@ -29,6 +28,64 @@ interface PlayerCardProps {
 }
 
 type PopoverType = 'surah' | 'qari' | 'sleep' | 'scope' | null;
+
+/**
+ * Blended Islamic geometric Rub el Hizb + delicate filigree watermark
+ * rendered as crisp vector SVG inside the listening glass panel.
+ */
+const IslamicWatermark: React.FC = () => (
+  <svg
+    className="player-islamic-bg"
+    viewBox="0 0 360 220"
+    preserveAspectRatio="xMidYMid slice"
+    aria-hidden="true"
+  >
+    <defs>
+      <radialGradient id="islamicGlow" cx="50%" cy="50%" r="55%">
+        <stop offset="0%" stopColor="rgba(165, 243, 252, 0.22)" />
+        <stop offset="60%" stopColor="rgba(56, 189, 248, 0.08)" />
+        <stop offset="100%" stopColor="rgba(56, 189, 248, 0)" />
+      </radialGradient>
+    </defs>
+
+    <circle cx="180" cy="110" r="108" fill="url(#islamicGlow)" />
+
+    {/* Center 8-pointed Rub el Hizb geometric star */}
+    <g transform="translate(180 110)" fill="none" stroke="rgba(186, 243, 255, 0.16)" strokeWidth="1.2">
+      <circle r="86" strokeDasharray="3 5" opacity="0.55" />
+      <circle r="72" opacity="0.45" />
+      <rect x="-52" y="-52" width="104" height="104" />
+      <rect x="-52" y="-52" width="104" height="104" transform="rotate(45)" />
+      <rect x="-34" y="-34" width="68" height="68" opacity="0.65" />
+      <rect x="-34" y="-34" width="68" height="68" transform="rotate(45)" opacity="0.65" />
+      <circle r="18" stroke="rgba(252, 211, 77, 0.22)" strokeWidth="1.2" />
+    </g>
+
+    {/* Subtle left & right corner crescent filigree */}
+    <path
+      d="M28,110 A30,30 0 1,1 54,142 A23,23 0 1,0 28,110 Z"
+      fill="rgba(186, 243, 255, 0.06)"
+    />
+    <path
+      d="M332,110 A30,30 0 1,0 306,142 A23,23 0 1,1 332,110 Z"
+      fill="rgba(186, 243, 255, 0.06)"
+    />
+
+    {/* Delicate horizontal arabesque divider arcs */}
+    <path
+      d="M0,18 Q90,2 180,18 T360,18"
+      fill="none"
+      stroke="rgba(186, 243, 255, 0.09)"
+      strokeWidth="0.9"
+    />
+    <path
+      d="M0,202 Q90,218 180,202 T360,202"
+      fill="none"
+      stroke="rgba(186, 243, 255, 0.09)"
+      strokeWidth="0.9"
+    />
+  </svg>
+);
 
 export const PlayerCard: React.FC<PlayerCardProps> = ({
   audio,
@@ -119,14 +176,15 @@ export const PlayerCard: React.FC<PlayerCardProps> = ({
 
   return (
     <section className="glass-panel sharp-box player-panel" aria-label="Tilawat Player">
+      <IslamicWatermark />
       <span className="corner-accent corner-tl" aria-hidden="true" />
       <span className="corner-accent corner-tr" aria-hidden="true" />
       <span className="corner-accent corner-bl" aria-hidden="true" />
       <span className="corner-accent corner-br" aria-hidden="true" />
       <span className="panel-grid-overlay" aria-hidden="true" />
 
-      {/* Top row: Surah picker + Qari picker + Mode + Sleep + Speed */}
-      <div className="player-top-row">
+      {/* Compact Top Controls Strip: Surah picker, Qari picker, Mode, Sleep, Speed */}
+      <div className="player-top-strip">
         <button
           type="button"
           className="mini-glass-pill sharp-box selector-pill"
@@ -137,7 +195,7 @@ export const PlayerCard: React.FC<PlayerCardProps> = ({
           <span className="ur-text truncate">
             {surah ? `${toUrduDigits(surah.n)}. ${surah.urShort}` : 'سورۃ'}
           </span>
-          <ChevronDown size={11} />
+          <ChevronDown size={10} />
         </button>
 
         <button
@@ -147,11 +205,9 @@ export const PlayerCard: React.FC<PlayerCardProps> = ({
           title="قاری منتخب کریں"
         >
           <span className="ur-text truncate">{qari.nameUr}</span>
-          <ChevronDown size={11} />
+          <ChevronDown size={10} />
         </button>
-      </div>
 
-      <div className="player-mode-row">
         <button
           type="button"
           className={`mini-glass-pill sharp-box compact-pill ${audio.playScope !== 'surah' ? 'pill-active' : ''}`}
@@ -159,33 +215,32 @@ export const PlayerCard: React.FC<PlayerCardProps> = ({
           title="تلاوت موڈ"
         >
           <span className="ur-text">{scopeLabel}</span>
-          <ChevronDown size={10} />
         </button>
 
-        <div className="player-top-actions">
-          {audio.isCachedSource && (
-            <span className="mini-glass-tag sharp-box" title="آف لائن محفوظ">
-              <WifiOff size={10} />
-            </span>
-          )}
-          <button
-            type="button"
-            className={`mini-glass-pill sharp-box compact-pill ${audio.sleepSecondsLeft !== null ? 'pill-active' : ''}`}
-            onClick={() => togglePopover('sleep')}
-            title="سلیپ ٹائمر"
-          >
-            <Moon size={11} />
-            {sleepBadge && <span dir="ltr">{sleepBadge}</span>}
-          </button>
-          <button
-            type="button"
-            className="mini-glass-pill sharp-box compact-pill speed-pill"
-            onClick={onCycleSpeed}
-            title="رفتار"
-          >
-            {playbackRate}x
-          </button>
-        </div>
+        {audio.isCachedSource && (
+          <span className="mini-glass-tag sharp-box" title="آف لائن محفوظ">
+            <WifiOff size={9} />
+          </span>
+        )}
+
+        <button
+          type="button"
+          className={`mini-glass-pill sharp-box compact-pill ${audio.sleepSecondsLeft !== null ? 'pill-active' : ''}`}
+          onClick={() => togglePopover('sleep')}
+          title="سلیپ ٹائمر"
+        >
+          <Moon size={10} />
+          {sleepBadge && <span dir="ltr">{sleepBadge}</span>}
+        </button>
+
+        <button
+          type="button"
+          className="mini-glass-pill sharp-box compact-pill speed-pill"
+          onClick={onCycleSpeed}
+          title="رفتار"
+        >
+          {playbackRate}x
+        </button>
       </div>
 
       {/* Popover: Surah Selector (all 114 surahs) */}
@@ -255,7 +310,7 @@ export const PlayerCard: React.FC<PlayerCardProps> = ({
         </div>
       )}
 
-      {/* Popover: Play Scope (Full Surah / Single Ayah / Ayah Range) */}
+      {/* Popover: Play Scope */}
       {popover === 'scope' && (
         <div className="player-popover sharp-box glass-popover" role="menu">
           <div className="popover-head">
@@ -325,7 +380,7 @@ export const PlayerCard: React.FC<PlayerCardProps> = ({
         </div>
       )}
 
-      {/* Popover: Sleep Timer with Custom Time */}
+      {/* Popover: Sleep Timer */}
       {popover === 'sleep' && (
         <div className="player-popover sharp-box glass-popover" role="menu">
           <div className="popover-head">
@@ -378,23 +433,12 @@ export const PlayerCard: React.FC<PlayerCardProps> = ({
         </div>
       )}
 
-      {/* Center Live Synced Ayah Display (Arabic + Urdu Translation!) */}
+      {/* Spacious Center Live Synced Ayah Display (NO Surah pill / visualizer above it!) */}
       <button
         type="button"
         className="player-synced-box"
         onClick={() => surah && onOpenReader(surah.n, audio.ayahNumber)}
       >
-        <div className="synced-meta-row">
-          <span className="synced-badge">
-            {surah ? `${surah.arShort} • آیت ${toUrduDigits(audio.ayahNumber)} / ${toUrduDigits(maxAyah)}` : 'تلاوتِ قرآن'}
-          </span>
-          <span className={`wave-bars mini-wave ${audio.isPlaying ? 'wave-active' : ''}`} aria-hidden="true">
-            {Array.from({ length: 10 }).map((_, i) => (
-              <span key={i} className="wave-bar" style={{ animationDelay: `${(i % 5) * 0.12}s` }} />
-            ))}
-          </span>
-        </div>
-
         <div className="synced-ar ar-text" dir="rtl">
           {audio.activeAyah ? audio.activeAyah.ar : surah?.ar ?? 'سورة الفاتحة'}
         </div>
@@ -424,61 +468,84 @@ export const PlayerCard: React.FC<PlayerCardProps> = ({
         <span className="seek-time">{formatTime(audio.duration)}</span>
       </div>
 
-      {/* Transport Controls */}
-      <div className="player-controls-row" dir="ltr">
-        <button
-          type="button"
-          className={`ctrl-icon-btn ${audio.repeatMode !== 'off' ? 'ctrl-active' : ''}`}
-          onClick={audio.cycleRepeat}
-          aria-label="Repeat"
-          title="دہرائیں"
+      {/* Bottom Row: LEFT = Visualizer | CENTER = Transport Controls | RIGHT = Surah Name + Ayah Number */}
+      <div className="player-bottom-bar" dir="ltr">
+        {/* LEFT: Visualizer */}
+        <div
+          className={`player-viz-slot ${audio.isPlaying ? 'wave-active' : ''}`}
+          aria-hidden="true"
         >
-          {audio.repeatMode === 'ayah' ? <Repeat1 size={14} /> : <Repeat size={14} />}
-        </button>
+          <span className="wave-bars">
+            {Array.from({ length: 8 }).map((_, i) => (
+              <span
+                key={i}
+                className="wave-bar"
+                style={{ animationDelay: `${(i % 4) * 0.14}s` }}
+              />
+            ))}
+          </span>
+        </div>
 
+        {/* CENTER: Repeat + Prev + Play/Pause + Next */}
+        <div className="player-controls-center">
+          <button
+            type="button"
+            className={`ctrl-icon-btn ${audio.repeatMode !== 'off' ? 'ctrl-active' : ''}`}
+            onClick={audio.cycleRepeat}
+            aria-label="Repeat"
+            title="دہرائیں"
+          >
+            {audio.repeatMode === 'ayah' ? <Repeat1 size={13} /> : <Repeat size={13} />}
+          </button>
+
+          <button
+            type="button"
+            className="ctrl-icon-btn"
+            onClick={audio.prevAyah}
+            aria-label="Previous Ayah"
+            title="پچھلی آیت"
+          >
+            <SkipBack size={14} />
+          </button>
+
+          <button
+            type="button"
+            className={`ctrl-play-btn ${audio.isPlaying ? 'playing' : ''}`}
+            onClick={() => void audio.togglePlayPause()}
+            aria-label={audio.isPlaying ? 'Pause' : 'Play'}
+          >
+            {audio.isLoading ? (
+              <Loader2 size={18} className="spin" />
+            ) : audio.isPlaying ? (
+              <Pause size={18} fill="currentColor" />
+            ) : (
+              <Play size={18} fill="currentColor" style={{ marginLeft: 2 }} />
+            )}
+          </button>
+
+          <button
+            type="button"
+            className="ctrl-icon-btn"
+            onClick={audio.nextAyah}
+            aria-label="Next Ayah"
+            title="اگلی آیت"
+          >
+            <SkipForward size={14} />
+          </button>
+        </div>
+
+        {/* RIGHT: Surah Name & Ayah Number (tap to open in Reader) */}
         <button
           type="button"
-          className="ctrl-icon-btn"
-          onClick={audio.prevAyah}
-          aria-label="Previous Ayah"
-          title="پچھلی آیت"
-        >
-          <SkipBack size={15} />
-        </button>
-
-        <button
-          type="button"
-          className={`ctrl-play-btn ${audio.isPlaying ? 'playing' : ''}`}
-          onClick={() => void audio.togglePlayPause()}
-          aria-label={audio.isPlaying ? 'Pause' : 'Play'}
-        >
-          {audio.isLoading ? (
-            <Loader2 size={19} className="spin" />
-          ) : audio.isPlaying ? (
-            <Pause size={19} fill="currentColor" />
-          ) : (
-            <Play size={19} fill="currentColor" style={{ marginLeft: 2 }} />
-          )}
-        </button>
-
-        <button
-          type="button"
-          className="ctrl-icon-btn"
-          onClick={audio.nextAyah}
-          aria-label="Next Ayah"
-          title="اگلی آیت"
-        >
-          <SkipForward size={15} />
-        </button>
-
-        <button
-          type="button"
-          className="ctrl-icon-btn ctrl-read-btn"
+          className="player-meta-slot"
+          dir="rtl"
           onClick={() => surah && onOpenReader(surah.n, audio.ayahNumber)}
-          aria-label="Open Reader"
           title="مکمل سورۃ پڑھیں"
         >
-          <BookOpen size={14} />
+          <span className="meta-surah ar-text truncate">{surah?.arShort ?? 'الفاتحة'}</span>
+          <span className="meta-ayah ur-text">
+            آیت {toUrduDigits(audio.ayahNumber)}/{toUrduDigits(maxAyah)}
+          </span>
         </button>
       </div>
     </section>

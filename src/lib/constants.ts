@@ -168,50 +168,62 @@ export const QARIS: Qari[] = [
   },
 ];
 
+export const APP_VERSION = '2.0.1';
+export const APP_VERSION_CODE = 3;
+export const GITHUB_REPO = 'mrghalibspcpu/maqsood-ul-quran';
+
 export const WALLPAPERS: Record<
   Exclude<WallpaperTheme, 'custom'>,
-  { labelUr: string; subtitleUr: string; bgImage?: string; bgClass: string }
+  { labelUr: string; subtitleUr: string; bgImage: string; bgClass: string; accent: string }
 > = {
   sapphire: {
     labelUr: 'نیلگوں گہرائی',
-    subtitleUr: 'شفاف پانی کی شعاعیں',
+    subtitleUr: 'گہرا نیلا پانی',
     bgImage: './assets/wallpaper-sapphire-depths.jpg',
     bgClass: 'wp-ocean',
+    accent: '#38bdf8',
   },
   ocean: {
     labelUr: 'نیلا سمندر',
     subtitleUr: 'آبی لہروں کی روشنی',
     bgImage: './assets/wallpaper-dark-ocean.jpg',
     bgClass: 'wp-ocean',
+    accent: '#0ea5e9',
   },
-  marble: {
-    labelUr: 'سیاہ سنگِ مرمر',
-    subtitleUr: 'نیلی و سنہری رگیں',
-    bgImage: './assets/wallpaper-dark-marble.jpg',
-    bgClass: 'wp-obsidian',
+  amethyst: {
+    labelUr: 'شاہی جامنی',
+    subtitleUr: 'گہرا بنفشی ریشم',
+    bgImage: './assets/wallpaper-royal-amethyst.jpg',
+    bgClass: 'wp-amethyst',
+    accent: '#a78bfa',
   },
-  mosque: {
-    labelUr: 'شبِ مسجد',
-    subtitleUr: 'چاندنی اور خاموش فضا',
-    bgImage: './assets/wallpaper-midnight-mosque.jpg',
-    bgClass: 'wp-ocean',
+  crimson: {
+    labelUr: 'گہرا عنابی',
+    subtitleUr: 'یاقوتی روشنی کی لہریں',
+    bgImage: './assets/wallpaper-deep-crimson.jpg',
+    bgClass: 'wp-crimson',
+    accent: '#fb7185',
   },
-  desert: {
-    labelUr: 'ستاروں بھرا صحرا',
-    subtitleUr: 'کہکشاں اور ریت کے ٹیلے',
-    bgImage: './assets/wallpaper-starry-desert.jpg',
-    bgClass: 'wp-obsidian',
+  amber: {
+    labelUr: 'سنہرا سیاہ',
+    subtitleUr: 'سیاہ شیشہ اور سنہری نور',
+    bgImage: './assets/wallpaper-obsidian-gold.jpg',
+    bgClass: 'wp-amber',
+    accent: '#fbbf24',
   },
-  emerald: {
-    labelUr: 'زمرد شب',
-    subtitleUr: 'اسلامی نقوش و سبز نور',
-    bgImage: './assets/wallpaper-emerald.jpg',
-    bgClass: 'wp-emerald',
+  aurora: {
+    labelUr: 'ارورا فیروزی',
+    subtitleUr: 'ستارے اور فیروزی روشنی',
+    bgImage: './assets/wallpaper-aurora-teal.jpg',
+    bgClass: 'wp-aurora',
+    accent: '#2dd4bf',
   },
-  obsidian: {
-    labelUr: 'سادہ ڈارک',
-    subtitleUr: 'بیٹری سیونگ تاریک',
-    bgClass: 'wp-obsidian',
+  rose: {
+    labelUr: 'شبِ گلاب',
+    subtitleUr: 'گہرا گلابی اور آلوبخارا',
+    bgImage: './assets/wallpaper-rose-midnight.jpg',
+    bgClass: 'wp-rose',
+    accent: '#f472b6',
   },
 };
 
@@ -270,15 +282,26 @@ export function getQariById(id: string): Qari {
 export function normalizeForSearch(input: string): string {
   return input
     .toLowerCase()
-    .replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, '')
-    .replace(/[أإآٱٲٳ]/g, 'ا')
-    .replace(/[ىيئېۍێ]/g, 'ی')
-    .replace(/[ك]/g, 'ک')
+    .replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640\u200B-\u200F\uFEFF]/g, '')
+    .replace(/[أإآٱٲٳٵ]/g, 'ا')
+    .replace(/[ىيئېۍێے]/g, 'ی')
+    .replace(/[كڪګ]/g, 'ک')
+    .replace(/[گ]/g, 'گ')
     .replace(/[ةۃھہهۀ]/g, 'ہ')
-    .replace(/[ؤ]/g, 'و')
-    .replace(/[.,;:!?()[\]{}"'«»﴿﴾،؛۔\-_]/g, ' ')
+    .replace(/[ؤۄ]/g, 'و')
+    .replace(/[ں]/g, 'ن')
+    .replace(/[ٹ]/g, 'ٹ')
+    .replace(/[ڈ]/g, 'ڈ')
+    .replace(/[ڑ]/g, 'ڑ')
+    .replace(/[.,;:!?()[\]{}"'«»﴿﴾،؛۔\-_/\\|@#]+/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+export function tokenizeSearchQuery(input: string): string[] {
+  const norm = normalizeForSearch(input);
+  if (!norm) return [];
+  return norm.split(' ').filter((t) => t.length > 0);
 }
 
 export function toTanzilAudioAyahId(surah: number, ayah: number, dbGlobalId: number): number {

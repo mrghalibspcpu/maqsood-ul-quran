@@ -35,9 +35,6 @@ jobs:
         run: |
           SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           echo "Using Android SDK at: $SDK_DIR"
-          ls -la "$SDK_DIR" || true
-          ls -la "$SDK_DIR/platforms" || true
-          ls -la "$SDK_DIR/build-tools" || true
           echo "ANDROID_HOME=$SDK_DIR" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$SDK_DIR" >> "$GITHUB_ENV"
           echo "sdk.dir=$SDK_DIR" > android/local.properties
@@ -69,19 +66,50 @@ jobs:
       - name: Ensure gradlew is executable
         run: chmod +x android/gradlew
 
-      - name: Generate self-signed release keystore for direct install
+      # Restore persistent signing keystore so all future versions (v2.0.1+)
+      # share the EXACT same certificate and update cleanly in-place!
+      # If GitHub Secrets (KEYSTORE_BASE64, etc.) are configured, those take priority.
+      - name: Restore persistent signing keystore from cache
+        id: keystore_cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/maqsood-signing
+          key: maqsood-release-signing-key-v1
+
+      - name: Prepare persistent release signing keystore
+        env:
+          SECRET_KS_B64: ${{ secrets.KEYSTORE_BASE64 }}
+          SECRET_KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
+          SECRET_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          SECRET_KEY_PASS: ${{ secrets.KEY_PASSWORD }}
         run: |
-          KS_PATH="${{ runner.temp }}/maqsood-release.jks"
-          keytool -genkeypair -v \
-            -keystore "$KS_PATH" \
-            -alias maqsood_release \
-            -keyalg RSA -keysize 2048 -validity 10000 \
-            -storepass maqsood2026 -keypass maqsood2026 \
-            -dname "CN=Maqsood ul Quran, OU=App, O=Maqsood ul Quran, L=Islamabad, C=PK"
-          echo "ANDROID_KEYSTORE_PATH=$KS_PATH" >> "$GITHUB_ENV"
-          echo "ANDROID_KEYSTORE_PASSWORD=maqsood2026" >> "$GITHUB_ENV"
-          echo "ANDROID_KEY_ALIAS=maqsood_release" >> "$GITHUB_ENV"
-          echo "ANDROID_KEY_PASSWORD=maqsood2026" >> "$GITHUB_ENV"
+          KS_DIR="${{ runner.temp }}/maqsood-signing"
+          KS_PATH="$KS_DIR/maqsood-release.jks"
+          mkdir -p "$KS_DIR"
+          if [ -n "$SECRET_KS_B64" ]; then
+            echo "Using private keystore from GitHub Secrets."
+            echo "$SECRET_KS_B64" | base64 -d > "$KS_PATH"
+            echo "ANDROID_KEYSTORE_PATH=$KS_PATH" >> "$GITHUB_ENV"
+            echo "ANDROID_KEYSTORE_PASSWORD=$SECRET_KS_PASS" >> "$GITHUB_ENV"
+            echo "ANDROID_KEY_ALIAS=$SECRET_KEY_ALIAS" >> "$GITHUB_ENV"
+            echo "ANDROID_KEY_PASSWORD=$SECRET_KEY_PASS" >> "$GITHUB_ENV"
+          else
+            if [ ! -f "$KS_PATH" ]; then
+              echo "Creating persistent cached release keystore (shared across all v2.0.1+ updates)."
+              keytool -genkeypair -v \
+                -keystore "$KS_PATH" \
+                -alias maqsood_release \
+                -keyalg RSA -keysize 2048 -validity 10000 \
+                -storepass maqsood2026 -keypass maqsood2026 \
+                -dname "CN=Maqsood ul Quran, OU=App, O=Maqsood ul Quran, L=Islamabad, C=PK"
+            else
+              echo "Reusing existing persistent release keystore from cache."
+            fi
+            echo "ANDROID_KEYSTORE_PATH=$KS_PATH" >> "$GITHUB_ENV"
+            echo "ANDROID_KEYSTORE_PASSWORD=maqsood2026" >> "$GITHUB_ENV"
+            echo "ANDROID_KEY_ALIAS=maqsood_release" >> "$GITHUB_ENV"
+            echo "ANDROID_KEY_PASSWORD=maqsood2026" >> "$GITHUB_ENV"
+          fi
 
       - name: Build signed Release APK
         working-directory: android
@@ -97,26 +125,26 @@ jobs:
         run: |
           APK_SRC="android/app/build/outputs/apk/release/app-release.apk"
           test -f "$APK_SRC"
-          cp "$APK_SRC" "Maqsood-ul-Quran-v2.0.0.apk"
-          ls -lh "Maqsood-ul-Quran-v2.0.0.apk"
+          cp "$APK_SRC" "Maqsood-ul-Quran-v2.0.1.apk"
+          ls -lh "Maqsood-ul-Quran-v2.0.1.apk"
           BUILD_TOOLS_DIR="$(ls -d "$ANDROID_HOME/build-tools/"* | sort -V | tail -n 1)"
-          "$BUILD_TOOLS_DIR/apksigner" verify --print-certs "Maqsood-ul-Quran-v2.0.0.apk"
+          "$BUILD_TOOLS_DIR/apksigner" verify --print-certs "Maqsood-ul-Quran-v2.0.1.apk"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Maqsood-ul-Quran-v2.0.0-APK
-          path: Maqsood-ul-Quran-v2.0.0.apk
+          name: Maqsood-ul-Quran-v2.0.1-APK
+          path: Maqsood-ul-Quran-v2.0.1.apk
           retention-days: 90
 
       - name: Publish ready-to-install APK Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          TAG="maqsood-ul-quran-v2.0.0"
+          TAG="maqsood-ul-quran-v2.0.1"
           gh release delete "$TAG" --yes --cleanup-tag || true
-          gh release create "$TAG" "Maqsood-ul-Quran-v2.0.0.apk" \
+          gh release create "$TAG" "Maqsood-ul-Quran-v2.0.1.apk" \
             --target "${{ github.sha }}" \
-            --title "Maqsood ul Quran v2.0.0 (Android APK)" \
-            --notes "Ready-to-install signed Android APK v2.0.0 for **Maqsood ul Quran** (مقصود القرآن) — sharp architectural glass UI, single-screen home layout with zero captions/header, live Arabic+Urdu ayah-by-ayah synced player, 16 copyright-free Qaris (default Mishary Alafasy), full surah / single ayah / custom range playback, custom sleep timer, Dynamic Island & true Android background media service, horizontal 2-line Surah names, 7 realistic dark wallpapers + custom wallpaper upload, smaller adjustable reader font + A-/A+ + Zen focus mode, long-tap ayah menu, and Urdu calligraphy app icon." \
+            --title "Maqsood ul Quran v2.0.1 (Android APK)" \
+            --notes "Ready-to-install signed Android APK v2.0.1 for **Maqsood ul Quran** (مقصود القرآن) — ultra-tight sharp glass Home layout, larger hexagons, 6 taller Surah boxes per row, Islamic geometric watermark inside spacious player with visualizer LEFT + controls CENTER + Surah/Ayah RIGHT, instant pre-normalized multi-word search with highlights & Surah filter, buttery 120fps scrolling optimizations, 2 dark-blue + 5 brand-new colorful dark wallpapers + custom gallery wallpaper, Matan long-tap Urdu translation popup, persistent signing key & built-in in-app auto-updater." \
             --latest

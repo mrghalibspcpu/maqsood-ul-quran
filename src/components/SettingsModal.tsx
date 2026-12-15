@@ -19,6 +19,8 @@ interface SettingsModalProps {
   settings: AppSettings;
   metadata: Metadata | null;
   surahs: SurahMeta[];
+  checkingUpdate: boolean;
+  onCheckUpdate: () => void;
   onUpdateSettings: (patch: Partial<AppSettings>) => void;
   onDataRestored: () => void;
   onNotify: (msg: string) => void;
@@ -31,6 +33,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   settings,
   metadata,
   surahs,
+  checkingUpdate,
+  onCheckUpdate,
   onUpdateSettings,
   onDataRestored,
   onNotify,
@@ -413,8 +417,17 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <h3 className="ar-text about-title">مقصود القرآن</h3>
                 <p className="ur-text about-mission">
                   یہ قرآنِ مجید کا منفرد، غیر جانبدار اور بلا تفریقِ مسلک اردو ترجمہ ہے، جو کسی خاص فرقے سے
-                  منسوب نہیں۔ ورژن ۲.۰.۰ — مکمل آف لائن، بیک گراؤنڈ آڈیو، اور آیت بہ آیت سنک کے ساتھ۔
+                  منسوب نہیں۔ ورژن ۲.۰.۱ — تیز رفتار سرچ، ان ایپ آٹو اپ ڈیٹ، بیک گراؤنڈ آڈیو، اور آیت بہ آیت سنک۔
                 </p>
+                <button
+                  type="button"
+                  className="btn-primary sharp-box ur-text"
+                  disabled={checkingUpdate}
+                  onClick={onCheckUpdate}
+                  style={{ width: '100%' }}
+                >
+                  {checkingUpdate ? 'اپ ڈیٹ چیک ہو رہی ہے۔۔۔' : 'نئی اپ ڈیٹ چیک کریں (ان ایپ اپ ڈیٹر)'}
+                </button>
               </div>
 
               {metadata && (

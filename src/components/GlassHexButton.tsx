@@ -32,19 +32,19 @@ export const GlassHexButton: React.FC<GlassHexButtonProps> = ({
             <stop offset="100%" stopColor="rgba(56, 189, 248, 0.16)" />
           </linearGradient>
           <linearGradient id={`hxStroke-${uid}`} x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor="rgba(210, 245, 255, 0.82)" />
-            <stop offset="50%" stopColor="rgba(103, 212, 255, 0.42)" />
-            <stop offset="100%" stopColor="rgba(186, 238, 255, 0.72)" />
+            <stop offset="0%" stopColor="rgba(210, 245, 255, 0.88)" />
+            <stop offset="50%" stopColor="rgba(103, 212, 255, 0.48)" />
+            <stop offset="100%" stopColor="rgba(186, 238, 255, 0.78)" />
           </linearGradient>
           <linearGradient id={`hxInner-${uid}`} x1="20%" y1="0%" x2="80%" y2="95%">
-            <stop offset="0%" stopColor="rgba(255, 255, 255, 0.34)" />
+            <stop offset="0%" stopColor="rgba(255, 255, 255, 0.36)" />
             <stop offset="35%" stopColor="rgba(255, 255, 255, 0.0)" />
-            <stop offset="100%" stopColor="rgba(56, 189, 248, 0.16)" />
+            <stop offset="100%" stopColor="rgba(56, 189, 248, 0.18)" />
           </linearGradient>
         </defs>
-        {/* Outer translucent hex shell */}
+        {/* Edge-to-edge translucent hex shell */}
         <polygon
-          points="27,4 73,4 96,46 73,88 27,88 4,46"
+          points="26,2 74,2 99,46 74,90 26,90 1,46"
           fill={`url(#hxFill-${uid})`}
           stroke={`url(#hxStroke-${uid})`}
           strokeWidth="2.2"
@@ -52,14 +52,14 @@ export const GlassHexButton: React.FC<GlassHexButtonProps> = ({
         />
         {/* Inner beveled glass rim */}
         <polygon
-          points="30,10 70,10 89,46 70,82 30,82 11,46"
+          points="29,8 71,8 92,46 71,84 29,84 8,46"
           fill={`url(#hxInner-${uid})`}
-          stroke="rgba(186, 238, 255, 0.25)"
+          stroke="rgba(186, 238, 255, 0.28)"
           strokeWidth="1"
           strokeLinejoin="round"
         />
         {/* Top specular highlight arc */}
-        <line x1="33" y1="6.5" x2="67" y2="6.5" stroke="rgba(255,255,255,0.65)" strokeWidth="1.4" strokeLinecap="round" />
+        <line x1="32" y1="4.5" x2="68" y2="4.5" stroke="rgba(255,255,255,0.7)" strokeWidth="1.5" strokeLinecap="round" />
       </svg>
 
       {badge !== undefined && badge !== 0 && badge !== '' && (

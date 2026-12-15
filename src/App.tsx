@@ -1,7 +1,11 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { WALLPAPERS } from './lib/constants';
-import { loadMetaBundle } from './lib/dataLoader';
-import { configureNativeChrome, registerBackButton } from './lib/native';
+import { loadMetaBundle, loadPreparedSearchIndex } from './lib/dataLoader';
+import {
+  configureNativeChrome,
+  registerBackButton,
+  type UpdateDownloadEvent,
+} from './lib/native';
 import {
   loadBookmarks,
   loadFavorites,
@@ -18,6 +22,7 @@ import {
   saveRecentSearches,
   saveSettings,
 } from './lib/storage';
+import { checkForAppUpdate, type AppUpdateInfo } from './lib/updater';
 import { useAudioPlayer } from './hooks/useAudioPlayer';
 import { BookmarksModal } from './components/BookmarksModal';
 import { DynamicIsland } from './components/DynamicIsland';
@@ -26,6 +31,7 @@ import { IndexModal } from './components/IndexModal';
 import { ReaderView } from './components/ReaderView';
 import { SearchModal } from './components/SearchModal';
 import { SettingsModal } from './components/SettingsModal';
+import { UpdateModal } from './components/UpdateModal';
 import type {
   AppSettings,
   Ayah,
@@ -60,6 +66,10 @@ export const App: React.FC = () => {
 
   const [readerTarget, setReaderTarget] = useState<{ surah: number; ayah?: number } | null>(null);
   const [activeModal, setActiveModal] = useState<ModalType>(null);
+  const [updateInfo, setUpdateInfo] = useState<AppUpdateInfo | null>(null);
+  const [showUpdateModal, setShowUpdateModal] = useState(false);
+  const [updateDlState, setUpdateDlState] = useState<UpdateDownloadEvent | null>(null);
+  const [checkingUpdate, setCheckingUpdate] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
 
@@ -76,22 +86,88 @@ export const App: React.FC = () => {
     onNotify: notify,
   });
 
+  // Load Quran metadata, configure native bars, pre-warm search index, & check for updates
   useEffect(() => {
     void configureNativeChrome();
     loadMetaBundle()
       .then((bundle) => {
-        setMetadata(bundle.metadata);
         setSurahs(bundle.surahs);
+        setMetadata(bundle.metadata);
         setSajdahs(bundle.sajdahs);
         setReady(true);
+
+        // Pre-warm normalized 6,236-ayah search index in idle time for instant flash-speed search
+        window.setTimeout(() => {
+          loadPreparedSearchIndex().catch(() => {});
+        }, 700);
+
+        // Silent background check for newer APK release on GitHub Releases
+        window.setTimeout(() => {
+          checkForAppUpdate()
+            .then((info) => {
+              if (info && info.hasUpdate) {
+                setUpdateInfo(info);
+                setShowUpdateModal(true);
+              }
+            })
+            .catch(() => {});
+        }, 2200);
       })
-      .catch(() => {
-        setBootError('قرآن ڈیٹا بیس لوڈ نہیں ہو سکا');
-      });
+      .catch(() => setBootError('ڈیٹا بیس لوڈ نہیں ہو سکا۔'));
   }, []);
 
+  // Listen to native APK download/install progress events
+  useEffect(() => {
+    window.__maqsoodUpdateProgress = (state, progress, message) => {
+      const normalized =
+        state === 'downloading' ||
+        state === 'ready' ||
+        state === 'permission_required' ||
+        state === 'error'
+          ? state
+          : 'error';
+      setUpdateDlState({ state: normalized, progress, message });
+      if (normalized === 'ready') {
+        notify('اپ ڈیٹ تیار ہے — انسٹالر کھل رہا ہے');
+      }
+    };
+    return () => {
+      delete window.__maqsoodUpdateProgress;
+    };
+  }, [notify]);
+
+  const handleManualCheckUpdate = useCallback(async () => {
+    setCheckingUpdate(true);
+    const info = await checkForAppUpdate();
+    setCheckingUpdate(false);
+    if (!info) {
+      notify('انٹرنیٹ چیک کریں — اپ ڈیٹ سرور دستیاب نہیں');
+      return;
+    }
+    setUpdateInfo(info);
+    if (info.hasUpdate) {
+      setShowUpdateModal(true);
+    } else {
+      notify(`آپ کے پاس تازہ ترین ورژن (v${info.currentVersion}) انسٹال ہے`);
+    }
+  }, [notify]);
+
+  // Apply dynamic glass transparency CSS variables
+  useEffect(() => {
+    const level = Math.max(0, Math.min(100, settings.glassLevel));
+    const alpha = (0.07 + (level / 100) * 0.24).toFixed(3);
+    const soft = (0.05 + (level / 100) * 0.16).toFixed(3);
+    document.documentElement.style.setProperty('--glass-alpha', alpha);
+    document.documentElement.style.setProperty('--glass-alpha-soft', soft);
+  }, [settings.glassLevel]);
+
+  // Handle Android hardware back button gracefully
   useEffect(() => {
     return registerBackButton(() => {
+      if (showUpdateModal) {
+        setShowUpdateModal(false);
+        return true;
+      }
       if (activeModal) {
         setActiveModal(null);
         return true;
@@ -102,7 +178,7 @@ export const App: React.FC = () => {
       }
       return false;
     });
-  }, [activeModal, readerTarget]);
+  }, [activeModal, readerTarget, showUpdateModal]);
 
   const updateSettings = useCallback((patch: Partial<AppSettings>) => {
     setSettings((prev) => {
@@ -112,24 +188,44 @@ export const App: React.FC = () => {
     });
   }, []);
 
-  const handleCycleSpeed = useCallback(() => {
-    const idx = SPEEDS.indexOf(settings.playbackRate);
-    const next = SPEEDS[(idx + 1) % SPEEDS.length];
-    updateSettings({ playbackRate: next });
-    notify(`رفتار: ${next}x`);
-  }, [notify, settings.playbackRate, updateSettings]);
+  const openSurah = useCallback((surahNumber: number, ayahNumber?: number) => {
+    setActiveModal(null);
+    setReaderTarget({ surah: surahNumber, ayah: ayahNumber });
+    const nextStats = recordSurahOpen(surahNumber);
+    setStats(nextStats);
+    const sm = surahs.find((s) => s.n === surahNumber);
+    const lr: LastRead = {
+      surah: surahNumber,
+      ayah: ayahNumber ?? 1,
+      para: sm?.paras[0] ?? 1,
+      updatedAt: Date.now(),
+    };
+    setLastRead(lr);
+    saveLastRead(lr);
+  }, [surahs]);
+
+  const handleLastReadChange = useCallback((surahNumber: number, ayahNumber: number, paraNumber: number) => {
+    const lr: LastRead = {
+      surah: surahNumber,
+      ayah: ayahNumber,
+      para: paraNumber,
+      updatedAt: Date.now(),
+    };
+    setLastRead(lr);
+    saveLastRead(lr);
+  }, []);
 
   const toggleFavorite = useCallback(
-    (surahNum: number) => {
+    (surahNumber: number) => {
       setFavorites((prev) => {
-        const exists = prev.includes(surahNum);
-        const next = exists ? prev.filter((x) => x !== surahNum) : [...prev, surahNum];
+        const exists = prev.includes(surahNumber);
+        const next = exists ? prev.filter((n) => n !== surahNumber) : [...prev, surahNumber];
         saveFavorites(next);
-        const sm = surahs.find((s) => s.n === surahNum);
+        const sm = surahs.find((s) => s.n === surahNumber);
         notify(
           exists
-            ? `${sm?.ur ?? 'سورۃ'} پسندیدہ سے ہٹا دی گئی`
-            : `${sm?.ur ?? 'سورۃ'} پسندیدہ میں شامل ہو گئی`,
+            ? `${sm?.ur ?? 'سورۃ'} پسندیدہ سے ہٹائی گئی`
+            : `${sm?.ur ?? 'سورۃ'} پسندیدہ میں شامل`,
         );
         return next;
       });
@@ -141,31 +237,36 @@ export const App: React.FC = () => {
     (surah: SurahMeta, ayah: Ayah, color: BookmarkColor = 'cyan') => {
       const key = `${surah.n}:${ayah.a}`;
       setBookmarks((prev) => {
-        const exists = prev.some((b) => b.key === key);
-        const next = exists
-          ? prev.filter((b) => b.key !== key)
-          : [
-              {
-                key,
-                surah: surah.n,
-                ayah: ayah.a,
-                para: ayah.p,
-                arPreview: ayah.ar,
-                urPreview: ayah.ur,
-                color,
-                createdAt: Date.now(),
-              },
-              ...prev,
-            ];
+        const exists = prev.find((b) => b.key === key);
+        let next: Bookmark[];
+        if (exists && exists.color === color) {
+          next = prev.filter((b) => b.key !== key);
+          notify('بک مارک ہٹایا گیا');
+        } else if (exists) {
+          next = prev.map((b) => (b.key === key ? { ...b, color } : b));
+          notify('بک مارک کا رنگ تبدیل ہوا');
+        } else {
+          const item: Bookmark = {
+            key,
+            surah: surah.n,
+            ayah: ayah.a,
+            para: ayah.p,
+            arPreview: ayah.ar.slice(0, 120),
+            urPreview: ayah.ur.slice(0, 140),
+            color,
+            createdAt: Date.now(),
+          };
+          next = [item, ...prev];
+          notify('آیت بک مارک ہو گئی');
+        }
         saveBookmarks(next);
-        notify(exists ? 'بک مارک ہٹا دیا گیا' : 'بک مارک محفوظ ہو گیا');
         return next;
       });
     },
     [notify],
   );
 
-  const removeBookmark = useCallback(
+  const removeBookmarkByKey = useCallback(
     (key: string) => {
       setBookmarks((prev) => {
         const next = prev.filter((b) => b.key !== key);
@@ -178,16 +279,15 @@ export const App: React.FC = () => {
   );
 
   const saveNote = useCallback(
-    (surahNum: number, ayahNum: number, text: string) => {
-      const key = `${surahNum}:${ayahNum}`;
-      const clean = text.trim();
+    (surahNumber: number, ayahNumber: number, text: string) => {
+      const key = `${surahNumber}:${ayahNumber}`;
       setNotes((prev) => {
         const next = { ...prev };
-        if (!clean) {
+        if (!text.trim()) {
           delete next[key];
           notify('نوٹ حذف ہو گیا');
         } else {
-          next[key] = { key, surah: surahNum, ayah: ayahNum, text: clean, updatedAt: Date.now() };
+          next[key] = { key, surah: surahNumber, ayah: ayahNumber, text: text.trim(), updatedAt: Date.now() };
           notify('نوٹ محفوظ ہو گیا');
         }
         saveNotes(next);
@@ -197,7 +297,7 @@ export const App: React.FC = () => {
     [notify],
   );
 
-  const deleteNote = useCallback(
+  const deleteNoteByKey = useCallback(
     (key: string) => {
       setNotes((prev) => {
         const next = { ...prev };
@@ -209,27 +309,6 @@ export const App: React.FC = () => {
     },
     [notify],
   );
-
-  const handleLastReadChange = useCallback((surahNum: number, ayahNum: number, paraNum: number) => {
-    const lr: LastRead = { surah: surahNum, ayah: ayahNum, para: paraNum, updatedAt: Date.now() };
-    setLastRead(lr);
-    saveLastRead(lr);
-  }, []);
-
-  const openSurah = useCallback((surahNum: number, ayahNum?: number) => {
-    setActiveModal(null);
-    setReaderTarget({ surah: surahNum, ayah: ayahNum });
-    const nextStats = recordSurahOpen(surahNum);
-    setStats(nextStats);
-  }, []);
-
-  const handleResumeLastRead = useCallback(() => {
-    if (lastRead) {
-      openSurah(lastRead.surah, lastRead.ayah);
-    } else {
-      openSurah(1, 1);
-    }
-  }, [lastRead, openSurah]);
 
   const addRecentSearch = useCallback((q: string) => {
     setRecentSearches((prev) => {
@@ -244,6 +323,22 @@ export const App: React.FC = () => {
     saveRecentSearches([]);
   }, []);
 
+  const cycleSpeed = useCallback(() => {
+    const idx = SPEEDS.indexOf(settings.playbackRate);
+    const next = SPEEDS[(idx + 1) % SPEEDS.length];
+    updateSettings({ playbackRate: next });
+    notify(`رفتار: ${next}x`);
+  }, [notify, settings.playbackRate, updateSettings]);
+
+  const handleResumeLastRead = useCallback(() => {
+    if (lastRead) {
+      openSurah(lastRead.surah, lastRead.ayah);
+    } else {
+      notify('ابھی کوئی آخری مطالعہ محفوظ نہیں، الفاتحہ کھولی جا رہی ہے');
+      openSurah(1, 1);
+    }
+  }, [lastRead, notify, openSurah]);
+
   const reloadAllUserData = useCallback(() => {
     setSettings(loadSettings());
     setFavorites(loadFavorites());
@@ -253,53 +348,43 @@ export const App: React.FC = () => {
     setStats(loadStats());
   }, []);
 
-  const isCustomWp = settings.wallpaper === 'custom' && Boolean(settings.customWallpaper);
-  const wp = isCustomWp ? null : WALLPAPERS[settings.wallpaper === 'custom' ? 'sapphire' : settings.wallpaper] ?? WALLPAPERS.sapphire;
-  const wpStyle = isCustomWp
-    ? { backgroundImage: `url(${settings.customWallpaper})` }
-    : wp?.bgImage
-      ? { backgroundImage: `url(${wp.bgImage})` }
-      : undefined;
-
-  const glassOpacity = 0.06 + ((100 - settings.glassLevel) / 100) * 0.44;
-  const activeSurah = surahs.find((s) => s.n === audio.surahNumber);
+  const activeSurahMeta = surahs.find((s) => s.n === audio.surahNumber);
+  const wp = settings.wallpaper === 'custom' ? null : WALLPAPERS[settings.wallpaper] ?? WALLPAPERS.sapphire;
+  const wpStyle =
+    settings.wallpaper === 'custom' && settings.customWallpaper
+      ? { backgroundImage: `url(${settings.customWallpaper})` }
+      : wp?.bgImage
+        ? { backgroundImage: `url(${wp.bgImage})` }
+        : undefined;
 
   const hasIsland = Boolean((readerTarget || activeModal) && (audio.isPlaying || audio.hasStarted));
 
   return (
     <div
-      className={`app-viewport ${wp?.bgClass ?? 'wp-obsidian'} ${settings.warmTint ? 'warm-tint-on' : ''} ${hasIsland ? 'has-island' : ''}`}
-      style={
-        {
-          '--glass-alpha': glassOpacity.toFixed(2),
-          '--glass-alpha-soft': (glassOpacity * 0.68).toFixed(2),
-        } as React.CSSProperties
-      }
+      className={`app-viewport ${wp?.bgClass ?? 'wp-ocean'} ${settings.warmTint ? 'warm-tint-on' : ''} ${hasIsland ? 'has-island' : ''}`}
+      dir="rtl"
     >
-      <div className={`app-wallpaper ${wp?.bgClass ?? 'wp-obsidian'}`} style={wpStyle} aria-hidden="true" />
+      <div className={`app-wallpaper ${wp?.bgClass ?? 'wp-ocean'}`} style={wpStyle} aria-hidden="true" />
       <div className="app-ambient-overlay" aria-hidden="true" />
       {settings.warmTint && <div className="warm-eye-overlay" aria-hidden="true" />}
 
       <div className="app-frame">
-        {/* Dynamic Island floating live audio capsule (shows across Reader & Modals!) */}
+        {/* Dynamic Island floating live audio capsule across Reader & Modals */}
         <DynamicIsland
           audio={audio}
-          surah={activeSurah}
+          surah={activeSurahMeta}
           qariId={settings.qariId}
           visible={Boolean(readerTarget || activeModal)}
           onOpenReader={openSurah}
         />
 
-        {bootError ? (
-          <div className="splash-screen">
-            <img src="./assets/app-icon.png" alt="مقصود القرآن" className="splash-icon" />
-            <p className="ur-text error-text">{bootError}</p>
-          </div>
-        ) : !ready ? (
+        {!ready ? (
           <div className="splash-screen">
             <img src="./assets/app-icon.png" alt="مقصود القرآن" className="splash-icon" />
             <h1 className="ar-text splash-title">مقصود القرآن</h1>
-            <p className="ur-text splash-sub">بلا تفریقِ مسلک • مکمل و مصحح ترجمہ</p>
+            <p className="ur-text splash-sub">
+              {bootError ?? 'قرآنِ مجید کا غیر جانبدار اردو ترجمہ لوڈ ہو رہا ہے۔۔۔'}
+            </p>
           </div>
         ) : readerTarget ? (
           <ReaderView
@@ -316,9 +401,9 @@ export const App: React.FC = () => {
             onToggleFavorite={toggleFavorite}
             onToggleBookmark={toggleBookmark}
             onSaveNote={saveNote}
-            onUpdateSettings={updateSettings}
             onLastReadChange={handleLastReadChange}
             onOpenSettings={() => setActiveModal('settings')}
+            onUpdateSettings={updateSettings}
             onNotify={notify}
           />
         ) : (
@@ -332,9 +417,9 @@ export const App: React.FC = () => {
             playbackRate={settings.playbackRate}
             onChangeQari={(id) => {
               updateSettings({ qariId: id });
-              notify('قاری تبدیل ہو گئے');
+              notify('قاری تبدیل کر دیا گیا');
             }}
-            onCycleSpeed={handleCycleSpeed}
+            onCycleSpeed={cycleSpeed}
             onOpenSurah={openSurah}
             onToggleFavorite={toggleFavorite}
             onOpenFavoritesPicker={() => setActiveModal('favorites')}
@@ -346,51 +431,57 @@ export const App: React.FC = () => {
           />
         )}
 
-        {activeModal === 'search' && (
+        {/* Modals */}
+        {ready && activeModal === 'search' && (
           <SearchModal
             surahs={surahs}
             sajdahs={sajdahs}
             recentSearches={recentSearches}
             onAddRecent={addRecentSearch}
             onClearRecent={clearRecentSearches}
-            onSelectResult={openSurah}
+            onSelectResult={(s, a) => openSurah(s, a)}
             onClose={() => setActiveModal(null)}
           />
         )}
 
-        {activeModal === 'index' && (
+        {ready && activeModal === 'index' && (
           <IndexModal
             surahs={surahs}
             sajdahs={sajdahs}
             favorites={favorites}
             stats={stats}
             onToggleFavorite={toggleFavorite}
-            onOpenSurah={openSurah}
-            onPlaySurah={(n) => void audio.playSurah(n, true)}
+            onOpenSurah={(s, a) => openSurah(s, a)}
+            onPlaySurah={(s) => {
+              void audio.selectSurah(s, true, 1);
+              notify('تلاوت شروع کی گئی');
+            }}
             onClose={() => setActiveModal(null)}
           />
         )}
 
-        {(activeModal === 'bookmarks' || activeModal === 'favorites') && (
+        {ready && (activeModal === 'bookmarks' || activeModal === 'favorites') && (
           <BookmarksModal
             initialTab={activeModal === 'favorites' ? 'favorites' : 'bookmarks'}
             surahs={surahs}
-            favorites={favorites}
             bookmarks={bookmarks}
             notes={notes}
-            onOpenSurah={openSurah}
-            onRemoveBookmark={removeBookmark}
-            onDeleteNote={deleteNote}
+            favorites={favorites}
+            onOpenSurah={(s, a) => openSurah(s, a)}
+            onRemoveBookmark={removeBookmarkByKey}
+            onDeleteNote={deleteNoteByKey}
             onToggleFavorite={toggleFavorite}
             onClose={() => setActiveModal(null)}
           />
         )}
 
-        {activeModal === 'settings' && (
+        {ready && activeModal === 'settings' && (
           <SettingsModal
             settings={settings}
             metadata={metadata}
             surahs={surahs}
+            checkingUpdate={checkingUpdate}
+            onCheckUpdate={() => void handleManualCheckUpdate()}
             onUpdateSettings={updateSettings}
             onDataRestored={reloadAllUserData}
             onNotify={notify}
@@ -398,13 +489,20 @@ export const App: React.FC = () => {
           />
         )}
 
-        {toast && (
-          <div className="toast-pill sharp-box ur-text" role="status" aria-live="polite">
-            {toast}
-          </div>
+        {/* In-App Update Notification Modal */}
+        {showUpdateModal && updateInfo && (
+          <UpdateModal
+            info={updateInfo}
+            downloadState={updateDlState}
+            onStartDownload={() => setUpdateDlState({ state: 'downloading', progress: 0 })}
+            onClose={() => setShowUpdateModal(false)}
+          />
         )}
+
+        {toast && <div className="toast-pill sharp-box ur-text">{toast}</div>}
       </div>
     </div>
   );
 };
+
 export default App;

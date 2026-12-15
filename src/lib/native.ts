@@ -4,18 +4,54 @@ import { Haptics, ImpactStyle } from '@capacitor/haptics';
 import { Share } from '@capacitor/share';
 import { StatusBar, Style } from '@capacitor/status-bar';
 
+export interface UpdateDownloadEvent {
+  state: 'downloading' | 'ready' | 'permission_required' | 'error';
+  progress: number; // 0..100
+  message?: string;
+}
+
 declare global {
   interface Window {
     MaqsoodAudioBridge?: {
       updateState: (title: string, subtitle: string, isPlaying: boolean) => void;
       stop: () => void;
     };
+    MaqsoodUpdaterBridge?: {
+      downloadAndInstall: (apkUrl: string, fileName: string) => void;
+      canInstallPackages: () => boolean;
+      openInstallPermissionSettings: () => void;
+    };
     __maqsoodMediaAction?: (action: 'toggle' | 'next' | 'prev' | 'stop') => void;
+    __maqsoodUpdateProgress?: (state: string, progress: number, message: string) => void;
   }
 }
 
 export const isNativeAndroid = (): boolean =>
   Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android';
+
+export function hasNativeUpdater(): boolean {
+  return Boolean(window.MaqsoodUpdaterBridge?.downloadAndInstall);
+}
+
+export function triggerNativeUpdateInstall(apkUrl: string, fileName: string): boolean {
+  try {
+    if (window.MaqsoodUpdaterBridge?.downloadAndInstall) {
+      window.MaqsoodUpdaterBridge.downloadAndInstall(apkUrl, fileName);
+      return true;
+    }
+  } catch {
+    // ignore
+  }
+  return false;
+}
+
+export function openNativeInstallPermission(): void {
+  try {
+    window.MaqsoodUpdaterBridge?.openInstallPermissionSettings();
+  } catch {
+    // ignore
+  }
+}
 
 export async function configureNativeChrome(): Promise<void> {
   if (!Capacitor.isNativePlatform()) return;
