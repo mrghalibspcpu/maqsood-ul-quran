@@ -1,0 +1,83 @@
+name: Build Maqsood ul Quran Android APK
+
+on:
+  push:
+    branches:
+      - main
+      - 'arena/**'
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Set up Java 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Accept licenses & install SDK 35
+        run: |
+          yes | sdkmanager --licenses > /dev/null 2>&1 || true
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Build web assets
+        run: npm run build
+
+      - name: Sync Capacitor Android project
+        run: npx cap sync android
+
+      - name: Ensure gradlew is executable
+        run: chmod +x android/gradlew
+
+      - name: Generate self-signed release keystore for direct install
+        run: |
+          KS_PATH="${{ runner.temp }}/maqsood-release.jks"
+          keytool -genkeypair -v \
+            -keystore "$KS_PATH" \
+            -alias maqsood_release \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass maqsood2026 -keypass maqsood2026 \
+            -dname "CN=Maqsood ul Quran, OU=App, O=Maqsood ul Quran, L=Islamabad, C=PK"
+          echo "ANDROID_KEYSTORE_PATH=$KS_PATH" >> "$GITHUB_ENV"
+          echo "ANDROID_KEYSTORE_PASSWORD=maqsood2026" >> "$GITHUB_ENV"
+          echo "ANDROID_KEY_ALIAS=maqsood_release" >> "$GITHUB_ENV"
+          echo "ANDROID_KEY_PASSWORD=maqsood2026" >> "$GITHUB_ENV"
+
+      - name: Build signed Release APK
+        working-directory: android
+        run: ./gradlew assembleRelease --stacktrace --no-daemon
+
+      - name: Verify and rename APK
+        run: |
+          APK_SRC="android/app/build/outputs/apk/release/app-release.apk"
+          test -f "$APK_SRC"
+          cp "$APK_SRC" "Maqsood-ul-Quran-v1.0.0.apk"
+          ls -lh "Maqsood-ul-Quran-v1.0.0.apk"
+          BUILD_TOOLS_DIR="$(ls -d "$ANDROID_HOME/build-tools/"* | sort -V | tail -n 1)"
+          "$BUILD_TOOLS_DIR/apksigner" verify --print-certs "Maqsood-ul-Quran-v1.0.0.apk"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Maqsood-ul-Quran-APK
+          path: Maqsood-ul-Quran-v1.0.0.apk
+          retention-days: 90

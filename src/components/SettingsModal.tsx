@@ -1,0 +1,408 @@
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  CheckCircle2,
+  Download,
+  Info,
+  Trash2,
+  Upload,
+  WifiOff,
+  X,
+} from 'lucide-react';
+import { QARIS, WALLPAPERS, toUrduDigits } from '../lib/constants';
+import { clearAllAudioCache, listCachedSurahs, removeCachedSurahAudio } from '../lib/audioCache';
+import { loadCorrections } from '../lib/dataLoader';
+import { applyBackupPayload, buildBackupPayload, resetAllUserData, type BackupPayload } from '../lib/storage';
+import type { AppSettings, CorrectionItem, Metadata, SurahMeta, WallpaperTheme } from '../types/quran';
+
+interface SettingsModalProps {
+  settings: AppSettings;
+  metadata: Metadata | null;
+  surahs: SurahMeta[];
+  onUpdateSettings: (patch: Partial<AppSettings>) => void;
+  onDataRestored: () => void;
+  onNotify: (msg: string) => void;
+  onClose: () => void;
+}
+
+type SettingsTab = 'general' | 'audio' | 'about';
+
+export const SettingsModal: React.FC<SettingsModalProps> = ({
+  settings,
+  metadata,
+  surahs,
+  onUpdateSettings,
+  onDataRestored,
+  onNotify,
+  onClose,
+}) => {
+  const [tab, setTab] = useState<SettingsTab>('general');
+  const [cachedList, setCachedList] = useState<Array<{ qariId: string; surah: number; url: string }>>([]);
+  const [corrections, setCorrections] = useState<CorrectionItem[]>([]);
+  const [showCorrections, setShowCorrections] = useState(false);
+  const fileRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (tab === 'audio') {
+      listCachedSurahs().then(setCachedList).catch(() => {});
+    }
+    if (tab === 'about' && showCorrections && corrections.length === 0) {
+      loadCorrections().then(setCorrections).catch(() => {});
+    }
+  }, [corrections.length, showCorrections, tab]);
+
+  const handleExport = () => {
+    const payload = buildBackupPayload();
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `maqsood-ul-quran-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    onNotify('بیک اپ فائل محفوظ ہو گئی');
+  };
+
+  const handleImport = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result)) as BackupPayload;
+        applyBackupPayload(parsed);
+        onDataRestored();
+        onNotify('بیک اپ بحال ہو گیا');
+      } catch {
+        onNotify('غلط بیک اپ فائل');
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  };
+
+  const handleReset = () => {
+    if (window.confirm('کیا آپ تمام بک مارکس، پسندیدہ سورتیں، نوٹس اور ترتیبات ری سیٹ کرنا چاہتے ہیں؟')) {
+      resetAllUserData();
+      onDataRestored();
+      onNotify('تمام ڈیٹا ری سیٹ ہو گیا');
+    }
+  };
+
+  return (
+    <div className="modal-backdrop full-sheet-backdrop" onClick={onClose}>
+      <div className="full-sheet glass-popover" onClick={(e) => e.stopPropagation()}>
+        <div className="modal-header">
+          <h2 className="ur-text modal-title">ترتیبات</h2>
+          <button type="button" className="reader-icon-btn" onClick={onClose} aria-label="بند کریں">
+            <X size={20} />
+          </button>
+        </div>
+
+        <div className="chip-row">
+          <button
+            type="button"
+            className={`mode-chip ur-text ${tab === 'general' ? 'mode-chip-active' : ''}`}
+            onClick={() => setTab('general')}
+          >
+            فونٹ اور تھیم
+          </button>
+          <button
+            type="button"
+            className={`mode-chip ur-text ${tab === 'audio' ? 'mode-chip-active' : ''}`}
+            onClick={() => setTab('audio')}
+          >
+            تلاوت و آف لائن
+          </button>
+          <button
+            type="button"
+            className={`mode-chip ur-text ${tab === 'about' ? 'mode-chip-active' : ''}`}
+            onClick={() => setTab('about')}
+          >
+            تعارف و تصحیح
+          </button>
+        </div>
+
+        <div className="sheet-scroll">
+          {/* General / Typography / Theme */}
+          {tab === 'general' && (
+            <div className="settings-stack">
+              {/* Live Typography Preview */}
+              <div className="setting-card glass-panel-soft preview-card">
+                <div className="preview-label ur-text">فونٹ پیش نظارہ</div>
+                <div
+                  className="ar-text preview-ar"
+                  style={{ fontSize: `${settings.arabicFontSize}px` }}
+                >
+                  بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ
+                </div>
+                <div
+                  className="ur-text preview-ur"
+                  style={{ fontSize: `${settings.urduFontSize}px` }}
+                >
+                  تمام تعریفیں صرف اللہ ہی کے لیے ہیں، جو تمام جہانوں کا رب ہے۔
+                </div>
+              </div>
+
+              {/* Font Sliders */}
+              <div className="setting-card glass-panel-soft">
+                <label className="slider-row">
+                  <div className="slider-head">
+                    <span className="ur-text">عربی فونٹ سائز (Al Qalam Quran Majeed)</span>
+                    <span className="slider-val">{toUrduDigits(settings.arabicFontSize)}</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={20}
+                    max={48}
+                    value={settings.arabicFontSize}
+                    onChange={(e) => onUpdateSettings({ arabicFontSize: Number(e.target.value) })}
+                  />
+                </label>
+
+                <label className="slider-row">
+                  <div className="slider-head">
+                    <span className="ur-text">اردو فونٹ سائز (Jameel Noori Nastaleeq)</span>
+                    <span className="slider-val">{toUrduDigits(settings.urduFontSize)}</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={16}
+                    max={36}
+                    value={settings.urduFontSize}
+                    onChange={(e) => onUpdateSettings({ urduFontSize: Number(e.target.value) })}
+                  />
+                </label>
+
+                <label className="slider-row">
+                  <div className="slider-head">
+                    <span className="ur-text">گلاس شفافیت (Transparency)</span>
+                    <span className="slider-val">{toUrduDigits(settings.glassLevel)}%</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={20}
+                    max={95}
+                    value={settings.glassLevel}
+                    onChange={(e) => onUpdateSettings({ glassLevel: Number(e.target.value) })}
+                  />
+                </label>
+              </div>
+
+              {/* Wallpaper Picker */}
+              <div className="setting-card glass-panel-soft">
+                <div className="setting-section-title ur-text">ڈارک تھیم وال پیپر</div>
+                <div className="wallpaper-grid">
+                  {(Object.keys(WALLPAPERS) as WallpaperTheme[]).map((key) => {
+                    const wp = WALLPAPERS[key];
+                    return (
+                      <button
+                        key={key}
+                        type="button"
+                        className={`wp-choice ${settings.wallpaper === key ? 'wp-choice-active' : ''}`}
+                        onClick={() => onUpdateSettings({ wallpaper: key })}
+                      >
+                        <div
+                          className={`wp-swatch ${wp.bgClass}`}
+                          style={wp.bgImage ? { backgroundImage: `url(${wp.bgImage})` } : undefined}
+                        />
+                        <span className="ur-text wp-name">{wp.labelUr}</span>
+                        <span className="ur-text wp-sub">{wp.subtitleUr}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Reading Toggles */}
+              <div className="setting-card glass-panel-soft toggles-card">
+                {[
+                  { key: 'showMarkers' as const, label: 'پارہ اور رکوع کے نشانات دکھائیں' },
+                  { key: 'showBismillahUrdu' as const, label: 'بسم اللہ کا اردو ترجمہ دکھائیں' },
+                  { key: 'keepScreenOn' as const, label: 'مطالعے کے دوران اسکرین آن رکھیں' },
+                  { key: 'warmTint' as const, label: 'آنکھوں کے آرام کے لیے ہلکی وارم روشنی' },
+                  { key: 'autoScrollAudio' as const, label: 'آیت تلاوت پر خودکار اسکرول' },
+                ].map((item) => (
+                  <label key={item.key} className="toggle-row">
+                    <span className="ur-text">{item.label}</span>
+                    <input
+                      type="checkbox"
+                      checked={Boolean(settings[item.key])}
+                      onChange={(e) => onUpdateSettings({ [item.key]: e.target.checked })}
+                      className="glass-switch"
+                    />
+                  </label>
+                ))}
+              </div>
+
+              {/* Backup / Restore / Reset */}
+              <div className="setting-card glass-panel-soft">
+                <div className="setting-section-title ur-text">بیک اپ اور ڈیٹا</div>
+                <div className="backup-btns">
+                  <button type="button" className="mini-glass-pill ur-text" onClick={handleExport}>
+                    <Download size={14} /> بیک اپ محفوظ کریں
+                  </button>
+                  <button
+                    type="button"
+                    className="mini-glass-pill ur-text"
+                    onClick={() => fileRef.current?.click()}
+                  >
+                    <Upload size={14} /> بیک اپ بحال کریں
+                  </button>
+                  <input
+                    ref={fileRef}
+                    type="file"
+                    accept="application/json"
+                    style={{ display: 'none' }}
+                    onChange={handleImport}
+                  />
+                </div>
+                <button type="button" className="btn-danger-outline ur-text" onClick={handleReset}>
+                  <Trash2 size={14} /> تمام صارف ڈیٹا ری سیٹ کریں
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Audio & Offline Cache Tab */}
+          {tab === 'audio' && (
+            <div className="settings-stack">
+              <div className="setting-card glass-panel-soft">
+                <div className="setting-section-title ur-text">پسندیدہ قاری منتخب کریں</div>
+                <div className="qari-select-list">
+                  {QARIS.map((q) => (
+                    <button
+                      key={q.id}
+                      type="button"
+                      className={`qari-select-row ${settings.qariId === q.id ? 'qari-row-active' : ''}`}
+                      onClick={() => {
+                        onUpdateSettings({ qariId: q.id });
+                        onNotify(`قاری: ${q.nameUr}`);
+                      }}
+                    >
+                      <div>
+                        <div className="ur-text qari-sel-name">{q.nameUr}</div>
+                        <div className="qari-sel-en">{q.nameEn} • {q.styleUr}</div>
+                      </div>
+                      {settings.qariId === q.id && <CheckCircle2 size={18} className="cyan-icon" />}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="setting-card glass-panel-soft">
+                <div className="slider-head">
+                  <span className="ur-text">
+                    <WifiOff size={14} /> آف لائن محفوظ شدہ تلاوتیں ({toUrduDigits(cachedList.length)})
+                  </span>
+                  {cachedList.length > 0 && (
+                    <button
+                      type="button"
+                      className="caption-action ur-text"
+                      onClick={async () => {
+                        await clearAllAudioCache();
+                        setCachedList([]);
+                        onNotify('تمام آف لائن آڈیو صاف کر دی گئیں');
+                      }}
+                    >
+                      سب صاف کریں
+                    </button>
+                  )}
+                </div>
+                {cachedList.length === 0 ? (
+                  <p className="fav-hint ur-text">
+                    کسی بھی سورۃ کو کھول کر اوپر ڈاؤن لوڈ بٹن دبانے سے اس کی تلاوت آف لائن محفوظ ہو جائے گی۔
+                  </p>
+                ) : (
+                  <div className="result-list">
+                    {cachedList.map((item) => {
+                      const sm = surahs.find((s) => s.n === item.surah);
+                      const q = QARIS.find((x) => x.id === item.qariId);
+                      return (
+                        <div key={item.url} className="surah-list-row">
+                          <div className="idx-mid">
+                            <span className="ur-text idx-ur">{sm?.ur ?? `سورۃ ${item.surah}`}</span>
+                            <span className="idx-sub ur-text">{q?.nameUr ?? item.qariId}</span>
+                          </div>
+                          <button
+                            type="button"
+                            className="bm-del-btn"
+                            onClick={async () => {
+                              await removeCachedSurahAudio(item.qariId, item.surah);
+                              setCachedList((prev) => prev.filter((x) => x.url !== item.url));
+                            }}
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* About & Proofreading Corrections Log */}
+          {tab === 'about' && (
+            <div className="settings-stack">
+              <div className="setting-card glass-panel-soft about-hero">
+                <img src="./assets/app-icon.png" alt="Maqsood ul Quran" className="about-icon" />
+                <h3 className="ar-text about-title">مقصود القرآن</h3>
+                <p className="ur-text about-mission">
+                  یہ قرآنِ مجید کا منفرد، غیر جانبدار اور بلا تفریقِ مسلک اردو ترجمہ ہے، جو کسی خاص فرقے سے
+                  منسوب نہیں۔ اس کا مقصد صرف خالص قرآنی پیغام کو عام فہم اردو میں پیش کرنا ہے۔
+                </p>
+              </div>
+
+              {metadata && (
+                <div className="setting-card glass-panel-soft">
+                  <div className="setting-section-title ur-text">
+                    <Info size={14} /> ڈیٹا بیس تفصیلات
+                  </div>
+                  <div className="meta-kv-grid ur-text">
+                    <div><span>کل سورتیں</span><strong>{toUrduDigits(metadata.total_surahs)}</strong></div>
+                    <div><span>کل آیات</span><strong>{toUrduDigits(metadata.total_ayahs)}</strong></div>
+                    <div><span>کل پارے</span><strong>{toUrduDigits(metadata.total_paras)}</strong></div>
+                    <div><span>کل رکوع</span><strong>{toUrduDigits(metadata.total_rukus)}</strong></div>
+                    <div><span>کل منزلیں</span><strong>{toUrduDigits(metadata.total_manzils)}</strong></div>
+                    <div><span>سجدہ تلاوت</span><strong>{toUrduDigits(metadata.total_sajdah_tilawat)}</strong></div>
+                    <div><span>تصحیحات لاگ</span><strong>{toUrduDigits(metadata.total_corrections)}</strong></div>
+                    <div><span>عربی فونٹ</span><strong>Al Qalam Quran Majeed</strong></div>
+                    <div><span>اردو فونٹ</span><strong>Jameel Noori Nastaleeq</strong></div>
+                  </div>
+                </div>
+              )}
+
+              <div className="setting-card glass-panel-soft">
+                <button
+                  type="button"
+                  className="corrections-toggle ur-text"
+                  onClick={() => setShowCorrections((v) => !v)}
+                >
+                  <span>تصحیح شدہ مقامات کا لاگ ({toUrduDigits(metadata?.total_corrections ?? 68)})</span>
+                  <span>{showCorrections ? 'بند کریں ▲' : 'دیکھیں ▼'}</span>
+                </button>
+
+                {showCorrections && (
+                  <div className="corrections-list">
+                    {corrections.map((c) => (
+                      <div key={c.id} className="corr-item">
+                        <div className="corr-top">
+                          <span className="ayah-num-badge">
+                            {toUrduDigits(c.surah_number)}:{toUrduDigits(c.ayah_number ?? 0)}
+                          </span>
+                          <span className="corr-type ur-text">{c.issue_type}</span>
+                        </div>
+                        {c.notes && <div className="corr-note ur-text">{c.notes}</div>}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
