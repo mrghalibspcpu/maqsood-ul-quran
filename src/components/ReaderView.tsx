@@ -9,16 +9,19 @@ import {
   Download,
   Heart,
   Loader2,
+  Maximize2,
+  Minimize2,
   NotebookPen,
   Pause,
   Play,
+  Repeat1,
   Share2,
   SlidersHorizontal,
   Sparkles,
   Volume2,
   X,
 } from 'lucide-react';
-import { formatTime, toUrduDigits } from '../lib/constants';
+import { toUrduDigits } from '../lib/constants';
 import { downloadSurahAudio, isSurahAudioCached, removeCachedSurahAudio } from '../lib/audioCache';
 import { loadSurahData } from '../lib/dataLoader';
 import { hapticTap, shareText } from '../lib/native';
@@ -86,14 +89,16 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
   const [highlightAyah, setHighlightAyah] = useState<number | null>(initialAyah ?? null);
   const [jumpOpen, setJumpOpen] = useState(false);
   const [jumpVal, setJumpVal] = useState(String(initialAyah ?? 1));
-  const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [editingNote, setEditingNote] = useState<{ ayah: number; text: string } | null>(null);
-  const [colorPickerAyah, setColorPickerAyah] = useState<number | null>(null);
+  const [contextAyah, setContextAyah] = useState<Ayah | null>(null);
+  const [zenMode, setZenMode] = useState(false);
   const [isCached, setIsCached] = useState(false);
   const [downloading, setDownloading] = useState(false);
 
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const ayahRefs = useRef<Record<number, HTMLElement | null>>({});
+  const longPressTimerRef = useRef<number | null>(null);
+  const touchMovedRef = useRef(false);
 
   const surah = useMemo(() => surahs.find((s) => s.n === surahNumber), [surahs, surahNumber]);
   const isFav = favorites.includes(surahNumber);
@@ -104,7 +109,6 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
     return m;
   }, [bookmarks]);
 
-  // Load Surah JSON
   useEffect(() => {
     let active = true;
     setLoading(true);
@@ -143,7 +147,33 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
     };
   }, [surahNumber, initialAyah, onLastReadChange]);
 
-  // Check offline audio cache status for active Qari
+  // Auto-save visible ayah as Last Read via IntersectionObserver
+  useEffect(() => {
+    if (loading || ayahs.length === 0 || settings.displayMode === 'mushaf') return;
+    const root = scrollRef.current;
+    if (!root || !('IntersectionObserver' in window)) return;
+
+    let lastSaved = -1;
+    const io = new IntersectionObserver(
+      (entries) => {
+        const visible = entries.find((e) => e.isIntersecting);
+        if (!visible) return;
+        const ayahNum = Number((visible.target as HTMLElement).dataset.ayah);
+        if (ayahNum && ayahNum !== lastSaved) {
+          lastSaved = ayahNum;
+          const found = ayahs.find((x) => x.a === ayahNum);
+          if (found) onLastReadChange(surahNumber, found.a, found.p);
+        }
+      },
+      { root, rootMargin: '-15% 0px -65% 0px', threshold: 0.1 },
+    );
+
+    Object.values(ayahRefs.current).forEach((el) => {
+      if (el) io.observe(el);
+    });
+    return () => io.disconnect();
+  }, [ayahs, loading, onLastReadChange, settings.displayMode, surahNumber]);
+
   useEffect(() => {
     let active = true;
     isSurahAudioCached(settings.qariId, surahNumber).then((yes) => {
@@ -154,21 +184,17 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
     };
   }, [settings.qariId, surahNumber]);
 
-  // Auto-scroll active ayah while in Ayah-by-Ayah audio mode
   useEffect(() => {
     if (
       settings.autoScrollAudio &&
-      audio.mode === 'ayah' &&
+      audio.isPlaying &&
       audio.surahNumber === surahNumber &&
       audio.ayahNumber
     ) {
       ayahRefs.current[audio.ayahNumber]?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      const current = ayahs.find((a) => a.a === audio.ayahNumber);
-      if (current) onLastReadChange(surahNumber, current.a, current.p);
     }
-  }, [audio.ayahNumber, audio.mode, audio.surahNumber, ayahs, onLastReadChange, settings.autoScrollAudio, surahNumber]);
+  }, [audio.ayahNumber, audio.isPlaying, audio.surahNumber, settings.autoScrollAudio, surahNumber]);
 
-  // Wake Lock while reading
   useEffect(() => {
     if (!settings.keepScreenOn || !('wakeLock' in navigator)) return;
     let lock: WakeLockSentinel | null = null;
@@ -201,15 +227,38 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
     window.setTimeout(() => setHighlightAyah(null), 2600);
   };
 
-  const handleCopy = async (a: Ayah) => {
+  // Long press handlers
+  const startLongPress = (a: Ayah) => {
+    touchMovedRef.current = false;
+    if (longPressTimerRef.current) window.clearTimeout(longPressTimerRef.current);
+    longPressTimerRef.current = window.setTimeout(() => {
+      if (!touchMovedRef.current) {
+        void hapticTap('medium');
+        setContextAyah(a);
+      }
+    }, 460);
+  };
+
+  const cancelLongPress = () => {
+    if (longPressTimerRef.current) {
+      window.clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
+    }
+  };
+
+  const copyPayload = async (a: Ayah, mode: 'both' | 'ar' | 'ur') => {
     if (!surah) return;
-    const payload = `${a.ar} ﴿${toUrduDigits(a.a)}﴾\n\n${a.ur}\n\n— مقصود القرآن (${surah.ur}، آیت ${toUrduDigits(a.a)})`;
+    let text = '';
+    if (mode === 'both') {
+      text = `${a.ar} ﴿${toUrduDigits(a.a)}﴾\n\n${a.ur}\n\n— مقصود القرآن (${surah.ur}، آیت ${toUrduDigits(a.a)})`;
+    } else if (mode === 'ar') {
+      text = `${a.ar} ﴿${toUrduDigits(a.a)}﴾`;
+    } else {
+      text = `${a.ur}\n— مقصود القرآن (${surah.ur}، آیت ${toUrduDigits(a.a)})`;
+    }
     try {
-      await navigator.clipboard.writeText(payload);
-      const k = `${surah.n}:${a.a}`;
-      setCopiedKey(k);
-      onNotify('آیت کاپی ہو گئی');
-      window.setTimeout(() => setCopiedKey((prev) => (prev === k ? null : prev)), 1800);
+      await navigator.clipboard.writeText(text);
+      onNotify(mode === 'ar' ? 'عربی متن کاپی ہو گیا' : mode === 'ur' ? 'اردو ترجمہ کاپی ہو گیا' : 'مکمل آیت کاپی ہو گئی');
     } catch {
       onNotify('کاپی نہیں ہو سکا');
     }
@@ -221,6 +270,12 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
     const payload = `${a.ar} ﴿${toUrduDigits(a.a)}﴾\n\n${a.ur}\n\n— مقصود القرآن\n${surah.ur}، آیت ${toUrduDigits(a.a)}، پارہ ${toUrduDigits(a.p)}`;
     const ok = await shareText(surah.ur, payload);
     if (ok) onNotify('شیئر کے لیے تیار');
+  };
+
+  const adjustFontSize = (delta: number) => {
+    const nextAr = Math.max(16, Math.min(48, settings.arabicFontSize + delta));
+    const nextUr = Math.max(12, Math.min(34, settings.urduFontSize + delta));
+    onUpdateSettings({ arabicFontSize: nextAr, urduFontSize: nextUr });
   };
 
   const handleToggleOfflineCache = async () => {
@@ -244,7 +299,6 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
   };
 
   const isPlayingThisSurah = audio.surahNumber === surahNumber && audio.isPlaying;
-
   const modes: Array<{ id: DisplayMode; label: string }> = [
     { id: 'both', label: 'مکمل' },
     { id: 'arabic', label: 'عربی' },
@@ -253,141 +307,184 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
   ];
 
   return (
-    <div className="reader-screen">
-      {/* Thin glowing scroll progress bar */}
+    <div className={`reader-screen ${zenMode ? 'zen-active' : ''}`}>
       <div className="reader-progress-track" aria-hidden="true">
         <div className="reader-progress-fill" style={{ width: `${scrollPct}%` }} />
       </div>
 
-      {/* Sticky Glass Header */}
-      <header className="reader-header glass-panel-flat">
-        <button type="button" className="reader-icon-btn" onClick={onBack} aria-label="واپس">
-          <ArrowRight size={20} />
-        </button>
-
-        <button
-          type="button"
-          className="reader-title-block"
-          onClick={() => setJumpOpen((v) => !v)}
-        >
-          <span className="reader-title-ar ar-text">{surah?.ar ?? `سورة ${surahNumber}`}</span>
-          <span className="reader-title-meta ur-text">
-            {surah?.ur} • {toUrduDigits(surah?.ac ?? ayahs.length)} آیات • پارہ{' '}
-            {surah ? toUrduDigits(surah.paras[0]) : ''}
-          </span>
-        </button>
-
-        <div className="reader-header-actions">
-          <button
-            type="button"
-            className={`reader-icon-btn ${isFav ? 'fav-active' : ''}`}
-            onClick={() => {
-              void hapticTap('medium');
-              onToggleFavorite(surahNumber);
-            }}
-            aria-label="پسندیدہ"
-          >
-            <Heart size={18} fill={isFav ? 'currentColor' : 'none'} />
-          </button>
-
-          <button
-            type="button"
-            className={`reader-icon-btn ${isCached ? 'cached-active' : ''}`}
-            onClick={() => void handleToggleOfflineCache()}
-            aria-label="آف لائن ڈاؤن لوڈ"
-            title={isCached ? 'آف لائن محفوظ' : 'آف لائن کے لیے محفوظ کریں'}
-          >
-            {downloading ? (
-              <Loader2 size={17} className="spin" />
-            ) : isCached ? (
-              <Check size={17} />
-            ) : (
-              <Download size={17} />
-            )}
-          </button>
-
-          <button
-            type="button"
-            className="reader-icon-btn"
-            onClick={onOpenSettings}
-            aria-label="ترتیبات"
-          >
-            <SlidersHorizontal size={17} />
-          </button>
-        </div>
-      </header>
-
-      {/* Mode Switcher Bar + Play Full Surah */}
-      <div className="reader-subbar">
-        <div className="mode-chips">
-          {modes.map((m) => (
-            <button
-              key={m.id}
-              type="button"
-              className={`mode-chip ur-text ${settings.displayMode === m.id ? 'mode-chip-active' : ''}`}
-              onClick={() => onUpdateSettings({ displayMode: m.id })}
-            >
-              {m.label}
+      {/* Header (collapses cleanly in Zen Mode) */}
+      {!zenMode && (
+        <>
+          <header className="reader-header glass-panel-flat">
+            <button type="button" className="reader-icon-btn sharp-box" onClick={onBack} aria-label="واپس">
+              <ArrowRight size={19} />
             </button>
-          ))}
-        </div>
 
+            <button
+              type="button"
+              className="reader-title-block"
+              onClick={() => setJumpOpen((v) => !v)}
+            >
+              <span className="reader-title-ar ar-text">{surah?.ar ?? `سورة ${surahNumber}`}</span>
+              <span className="reader-title-meta ur-text">
+                {surah?.ur} • {toUrduDigits(surah?.ac ?? ayahs.length)} آیات • پارہ{' '}
+                {surah ? toUrduDigits(surah.paras[0]) : ''}
+              </span>
+            </button>
+
+            <div className="reader-header-actions">
+              <button
+                type="button"
+                className={`reader-icon-btn sharp-box ${isFav ? 'fav-active' : ''}`}
+                onClick={() => {
+                  void hapticTap('medium');
+                  onToggleFavorite(surahNumber);
+                }}
+                aria-label="پسندیدہ"
+              >
+                <Heart size={16} fill={isFav ? 'currentColor' : 'none'} />
+              </button>
+
+              <button
+                type="button"
+                className={`reader-icon-btn sharp-box ${isCached ? 'cached-active' : ''}`}
+                onClick={() => void handleToggleOfflineCache()}
+                aria-label="آف لائن"
+              >
+                {downloading ? (
+                  <Loader2 size={15} className="spin" />
+                ) : isCached ? (
+                  <Check size={15} />
+                ) : (
+                  <Download size={15} />
+                )}
+              </button>
+
+              <button
+                type="button"
+                className="reader-icon-btn sharp-box"
+                onClick={() => setZenMode(true)}
+                aria-label="فوکس موڈ"
+                title="فل اسکرین مطالعہ"
+              >
+                <Maximize2 size={15} />
+              </button>
+
+              <button
+                type="button"
+                className="reader-icon-btn sharp-box"
+                onClick={onOpenSettings}
+                aria-label="ترتیبات"
+              >
+                <SlidersHorizontal size={15} />
+              </button>
+            </div>
+          </header>
+
+          {/* Compact Mode Switcher + Inline A-/A+ Font Adjuster + Play */}
+          <div className="reader-subbar">
+            <div className="mode-chips">
+              {modes.map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  className={`mode-chip sharp-box ur-text ${settings.displayMode === m.id ? 'mode-chip-active' : ''}`}
+                  onClick={() => onUpdateSettings({ displayMode: m.id })}
+                >
+                  {m.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="reader-sub-right">
+              <div className="font-step-group" dir="ltr">
+                <button
+                  type="button"
+                  className="font-step-btn sharp-box"
+                  onClick={() => adjustFontSize(-2)}
+                  aria-label="Smaller text"
+                >
+                  A-
+                </button>
+                <button
+                  type="button"
+                  className="font-step-btn sharp-box"
+                  onClick={() => adjustFontSize(2)}
+                  aria-label="Larger text"
+                >
+                  A+
+                </button>
+              </div>
+
+              <button
+                type="button"
+                className={`reader-play-pill sharp-box ur-text ${isPlayingThisSurah ? 'pill-active' : ''}`}
+                onClick={() => {
+                  void hapticTap('light');
+                  if (audio.surahNumber === surahNumber && audio.isPlaying) {
+                    audio.pause();
+                  } else {
+                    void audio.playSurah(surahNumber, true);
+                  }
+                }}
+              >
+                {isPlayingThisSurah ? <Pause size={12} fill="currentColor" /> : <Play size={12} fill="currentColor" />}
+                <span>{isPlayingThisSurah ? 'روکیں' : 'تلاوت'}</span>
+              </button>
+            </div>
+          </div>
+        </>
+      )}
+
+      {/* Floating Exit Zen button */}
+      {zenMode && (
         <button
           type="button"
-          className={`reader-play-pill ur-text ${isPlayingThisSurah ? 'pill-active' : ''}`}
-          onClick={() => {
-            void hapticTap('light');
-            if (audio.surahNumber === surahNumber && audio.mode === 'surah') {
-              void audio.togglePlayPause();
-            } else {
-              void audio.playSurah(surahNumber, true);
-            }
-          }}
+          className="zen-exit-btn glass-popover sharp-box"
+          onClick={() => setZenMode(false)}
+          aria-label="فوکس موڈ بند کریں"
         >
-          {isPlayingThisSurah ? <Pause size={13} fill="currentColor" /> : <Play size={13} fill="currentColor" />}
-          <span>{isPlayingThisSurah ? 'روکیں' : 'تلاوت سنیں'}</span>
+          <Minimize2 size={16} />
         </button>
-      </div>
+      )}
 
       {/* Jump to Ayah Popover */}
-      {jumpOpen && (
-        <form className="jump-bar glass-popover" onSubmit={handleJump}>
-          <span className="ur-text">آیت نمبر پر جائیں (۱ تا {toUrduDigits(surah?.ac ?? ayahs.length)}):</span>
+      {jumpOpen && !zenMode && (
+        <form className="jump-bar glass-popover sharp-box" onSubmit={handleJump}>
+          <span className="ur-text">آیت نمبر (۱ تا {toUrduDigits(surah?.ac ?? ayahs.length)}):</span>
           <input
             type="number"
             min={1}
             max={surah?.ac ?? ayahs.length}
             value={jumpVal}
             onChange={(e) => setJumpVal(e.target.value)}
-            className="jump-input"
+            className="jump-input sharp-box"
             autoFocus
           />
-          <button type="submit" className="jump-submit ur-text">
+          <button type="submit" className="jump-submit sharp-box ur-text">
             جائیں
           </button>
-          <button type="button" className="reader-icon-btn" onClick={() => setJumpOpen(false)}>
-            <X size={16} />
+          <button type="button" className="reader-icon-btn sharp-box" onClick={() => setJumpOpen(false)}>
+            <X size={15} />
           </button>
         </form>
       )}
 
-      {/* Main Scrollable Reader Content */}
+      {/* Main Scrollable Reader */}
       <main className="reader-scroll" ref={scrollRef} onScroll={handleScroll}>
         {loading && (
           <div className="reader-center-msg">
-            <Loader2 size={28} className="spin" />
+            <Loader2 size={26} className="spin" />
             <span className="ur-text">آیات لوڈ ہو رہی ہیں۔۔۔</span>
           </div>
         )}
 
-        {error && (
-          <div className="reader-center-msg error-text ur-text">{error}</div>
-        )}
+        {error && <div className="reader-center-msg error-text ur-text">{error}</div>}
 
         {!loading && !error && surah && (
           <>
-            {/* Ornamental Surah Header Banner */}
-            <div className="surah-banner glass-panel-soft">
+            {/* Sharp-Cornered Surah Header Banner */}
+            <div className="surah-banner glass-panel-soft sharp-box">
               <div className="surah-banner-meta">
                 <span>منزل {toUrduDigits(surah.mz)}</span>
                 <span>•</span>
@@ -397,7 +494,7 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
                 {surah.sajdahs.length > 0 && (
                   <>
                     <span>•</span>
-                    <span className="sajdah-inline">سجدہ تلاوت ({toUrduDigits(surah.sajdahs.length)})</span>
+                    <span className="sajdah-inline">سجدہ ({toUrduDigits(surah.sajdahs.length)})</span>
                   </>
                 )}
               </div>
@@ -410,7 +507,7 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
                 <div className="bismillah-box">
                   <div
                     className="bismillah-ar ar-text"
-                    style={{ fontSize: `${Math.max(24, settings.arabicFontSize)}px` }}
+                    style={{ fontSize: `${Math.max(20, settings.arabicFontSize + 2)}px` }}
                   >
                     {surah.ta}
                   </div>
@@ -421,25 +518,21 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
               )}
 
               {surah.n === 9 && (
-                <div className="bismillah-note ur-text">
-                  (سورۃ التوبہ کے آغاز میں بسم اللہ نہیں ہے)
-                </div>
+                <div className="bismillah-note ur-text">(سورۃ التوبہ کے آغاز میں بسم اللہ نہیں ہے)</div>
               )}
+              <div className="longpress-tip ur-text">کسی بھی آیت پر دیر تک دبائیں — اضافی آپشنز</div>
             </div>
 
-            {/* Continuous Mushaf Mode */}
             {settings.displayMode === 'mushaf' ? (
-              <div className="mushaf-sheet glass-panel-soft">
+              <div className="mushaf-sheet glass-panel-soft sharp-box">
                 <p
                   className="mushaf-flow ar-text"
-                  style={{ fontSize: `${settings.arabicFontSize}px` }}
+                  style={{ fontSize: `${settings.arabicFontSize}px`, lineHeight: settings.lineHeightScale + 0.35 }}
                   dir="rtl"
                 >
                   {ayahs.map((a) => {
                     const isActiveAudio =
-                      audio.mode === 'ayah' &&
-                      audio.surahNumber === surahNumber &&
-                      audio.ayahNumber === a.a;
+                      audio.isPlaying && audio.surahNumber === surahNumber && audio.ayahNumber === a.a;
                     return (
                       <span
                         key={a.a}
@@ -451,18 +544,27 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
                           onLastReadChange(surahNumber, a.a, a.p);
                           void audio.playAyah(surahNumber, a, ayahs);
                         }}
+                        onContextMenu={(e) => {
+                          e.preventDefault();
+                          void hapticTap('medium');
+                          setContextAyah(a);
+                        }}
+                        onTouchStart={() => startLongPress(a)}
+                        onTouchMove={() => {
+                          touchMovedRef.current = true;
+                          cancelLongPress();
+                        }}
+                        onTouchEnd={cancelLongPress}
+                        onTouchCancel={cancelLongPress}
                       >
                         {a.ar}
-                        <span className="ayah-medallion-inline">
-                          {toUrduDigits(a.a)}
-                        </span>{' '}
+                        <span className="ayah-medallion-inline">{toUrduDigits(a.a)}</span>{' '}
                       </span>
                     );
                   })}
                 </p>
               </div>
             ) : (
-              /* Standard Ayah Card Mode (Both / Arabic / Urdu) */
               <div className="ayahs-list">
                 {ayahs.map((a, idx) => {
                   const prev = idx > 0 ? ayahs[idx - 1] : null;
@@ -472,42 +574,53 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
                   const bm = bookmarkMap.get(key);
                   const note = notes[key];
                   const isActiveAudio =
-                    audio.mode === 'ayah' &&
-                    audio.surahNumber === surahNumber &&
-                    audio.ayahNumber === a.a;
+                    audio.surahNumber === surahNumber && audio.ayahNumber === a.a && audio.hasStarted;
 
                   return (
                     <React.Fragment key={a.a}>
                       {settings.showMarkers && newPara && (
                         <div className="marker-ribbon marker-para">
-                          <span className="ur-text">پارہ {toUrduDigits(a.p)}</span>
+                          <span className="sharp-box ur-text">پارہ {toUrduDigits(a.p)}</span>
                         </div>
                       )}
 
                       {settings.showMarkers && newRuku && (
                         <div className="marker-ribbon marker-ruku">
-                          <span className="ur-text">
+                          <span className="sharp-box ur-text">
                             رکوع {toUrduDigits(a.sr)} (پارہ رکوع {toUrduDigits(a.jr ?? 1)})
                           </span>
                         </div>
                       )}
 
                       <article
+                        data-ayah={a.a}
                         ref={(el) => {
                           ayahRefs.current[a.a] = el;
                         }}
-                        className={`ayah-card glass-panel-soft ${isActiveAudio ? 'ayah-card-playing' : ''} ${highlightAyah === a.a ? 'ayah-card-highlight' : ''} ${a.sj === 1 ? 'ayah-card-sajdah' : ''}`}
+                        className={`ayah-card glass-panel-soft sharp-box ${isActiveAudio ? 'ayah-card-playing' : ''} ${highlightAyah === a.a ? 'ayah-card-highlight' : ''} ${a.sj === 1 ? 'ayah-card-sajdah' : ''}`}
+                        onContextMenu={(e) => {
+                          e.preventDefault();
+                          void hapticTap('medium');
+                          setContextAyah(a);
+                        }}
+                        onTouchStart={() => startLongPress(a)}
+                        onTouchMove={() => {
+                          touchMovedRef.current = true;
+                          cancelLongPress();
+                        }}
+                        onTouchEnd={cancelLongPress}
+                        onTouchCancel={cancelLongPress}
                       >
-                        {/* Top metadata badges */}
+                        {/* Compact Metadata Bar */}
                         <div className="ayah-top-meta">
                           <div className="ayah-badges">
-                            <span className="ayah-num-badge">
+                            <span className="ayah-num-badge sharp-box">
                               {toUrduDigits(surahNumber)}:{toUrduDigits(a.a)}
                             </span>
                             {a.sj === 1 && (
-                              <span className="sajdah-badge ur-text">
-                                <Sparkles size={11} />
-                                سجدہ تلاوت واجب ({toUrduDigits(a.sjn ?? '')})
+                              <span className="sajdah-badge sharp-box ur-text">
+                                <Sparkles size={10} />
+                                سجدہ واجب ({toUrduDigits(a.sjn ?? '')})
                               </span>
                             )}
                             {bm && (
@@ -517,108 +630,66 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
                                   backgroundColor:
                                     BOOKMARK_COLORS.find((c) => c.id === bm.color)?.hex ?? '#38bdf8',
                                 }}
-                                title="بک مارک شدہ"
                               />
                             )}
                           </div>
 
-                          {/* Quick action strip */}
                           <div className="ayah-actions">
                             <button
                               type="button"
-                              className={`ayah-act-btn ${isActiveAudio && audio.isPlaying ? 'act-active' : ''}`}
-                              onClick={() => {
+                              className={`ayah-act-btn sharp-box ${isActiveAudio && audio.isPlaying ? 'act-active' : ''}`}
+                              onClick={(e) => {
+                                e.stopPropagation();
                                 void hapticTap('light');
                                 onLastReadChange(surahNumber, a.a, a.p);
-                                if (isActiveAudio) {
-                                  void audio.togglePlayPause();
+                                if (isActiveAudio && audio.isPlaying) {
+                                  audio.pause();
                                 } else {
                                   void audio.playAyah(surahNumber, a, ayahs);
                                 }
                               }}
-                              title="اس آیت کی تلاوت سنیں"
+                              title="تلاوت"
                             >
-                              {isActiveAudio && audio.isPlaying ? <Pause size={14} /> : <Volume2 size={14} />}
+                              {isActiveAudio && audio.isPlaying ? <Pause size={12} /> : <Volume2 size={12} />}
                             </button>
-
                             <button
                               type="button"
-                              className={`ayah-act-btn ${bm ? 'act-bm-active' : ''}`}
-                              onClick={() => {
+                              className={`ayah-act-btn sharp-box ${bm ? 'act-bm-active' : ''}`}
+                              onClick={(e) => {
+                                e.stopPropagation();
                                 void hapticTap('light');
-                                if (bm) {
-                                  onToggleBookmark(surah, a);
-                                } else {
-                                  setColorPickerAyah((prevA) => (prevA === a.a ? null : a.a));
-                                }
+                                onToggleBookmark(surah, a);
                               }}
                               title="بک مارک"
                             >
-                              <Bookmark size={14} fill={bm ? 'currentColor' : 'none'} />
+                              <Bookmark size={12} fill={bm ? 'currentColor' : 'none'} />
                             </button>
-
                             <button
                               type="button"
-                              className={`ayah-act-btn ${note ? 'act-note-active' : ''}`}
-                              onClick={() => {
+                              className="ayah-act-btn sharp-box"
+                              onClick={(e) => {
+                                e.stopPropagation();
                                 void hapticTap('light');
-                                setEditingNote({ ayah: a.a, text: note?.text ?? '' });
+                                setContextAyah(a);
                               }}
-                              title="نوٹ / تدبر"
+                              title="مزید آپشنز"
                             >
-                              <NotebookPen size={14} />
-                            </button>
-
-                            <button
-                              type="button"
-                              className="ayah-act-btn"
-                              onClick={() => void handleCopy(a)}
-                              title="کاپی کریں"
-                            >
-                              {copiedKey === key ? <Check size={14} /> : <Copy size={14} />}
-                            </button>
-
-                            <button
-                              type="button"
-                              className="ayah-act-btn"
-                              onClick={() => void handleShare(a)}
-                              title="شیئر کریں"
-                            >
-                              <Share2 size={14} />
+                              •••
                             </button>
                           </div>
                         </div>
-
-                        {/* Optional bookmark color picker */}
-                        {colorPickerAyah === a.a && (
-                          <div className="bm-color-picker">
-                            <span className="ur-text">رنگ منتخب کریں:</span>
-                            {BOOKMARK_COLORS.map((c) => (
-                              <button
-                                key={c.id}
-                                type="button"
-                                className="bm-color-btn"
-                                style={{ backgroundColor: c.hex }}
-                                title={c.label}
-                                onClick={() => {
-                                  onToggleBookmark(surah, a, c.id);
-                                  setColorPickerAyah(null);
-                                }}
-                              />
-                            ))}
-                          </div>
-                        )}
 
                         {/* Arabic Text (Al Qalam Quran Majeed) */}
                         {(settings.displayMode === 'both' || settings.displayMode === 'arabic') && (
                           <p
                             className="ayah-arabic ar-text"
                             dir="rtl"
-                            style={{ fontSize: `${settings.arabicFontSize}px` }}
-                            onClick={() => onLastReadChange(surahNumber, a.a, a.p)}
+                            style={{
+                              fontSize: `${settings.arabicFontSize}px`,
+                              lineHeight: settings.lineHeightScale + 0.15,
+                            }}
                           >
-                            {a.ar}{' '}
-                            <span className="ayah-medallion">{toUrduDigits(a.a)}</span>
+                            {a.ar} <span className="ayah-medallion">{toUrduDigits(a.a)}</span>
                           </p>
                         )}
 
@@ -627,21 +698,22 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
                           <p
                             className="ayah-urdu ur-text"
                             dir="rtl"
-                            style={{ fontSize: `${settings.urduFontSize}px` }}
-                            onClick={() => onLastReadChange(surahNumber, a.a, a.p)}
+                            style={{
+                              fontSize: `${settings.urduFontSize}px`,
+                              lineHeight: settings.lineHeightScale,
+                            }}
                           >
                             {a.ur}
                           </p>
                         )}
 
-                        {/* Saved Tadabbur Note preview */}
                         {note && (
                           <button
                             type="button"
-                            className="saved-note-chip ur-text"
+                            className="saved-note-chip sharp-box ur-text"
                             onClick={() => setEditingNote({ ayah: a.a, text: note.text })}
                           >
-                            <NotebookPen size={12} />
+                            <NotebookPen size={11} />
                             <span>{note.text}</span>
                           </button>
                         )}
@@ -652,90 +724,182 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
               </div>
             )}
 
-            {/* Prev / Next Surah Footer */}
             <footer className="reader-footer-nav">
               <button
                 type="button"
-                className="nav-surah-btn glass-panel-soft ur-text"
+                className="nav-surah-btn glass-panel-soft sharp-box ur-text"
                 disabled={surahNumber <= 1}
                 onClick={() => onOpenSurah(surahNumber - 1)}
               >
-                <ChevronRight size={16} />
-                <span>
-                  {surahNumber > 1 ? surahs[surahNumber - 2]?.ur ?? 'پچھلی سورۃ' : 'آغاز'}
-                </span>
+                <ChevronRight size={15} />
+                <span>{surahNumber > 1 ? surahs[surahNumber - 2]?.ur ?? 'پچھلی سورۃ' : 'آغاز'}</span>
               </button>
               <button
                 type="button"
-                className="nav-surah-btn glass-panel-soft ur-text"
+                className="nav-surah-btn glass-panel-soft sharp-box ur-text"
                 disabled={surahNumber >= 114}
                 onClick={() => onOpenSurah(surahNumber + 1)}
               >
-                <span>
-                  {surahNumber < 114 ? surahs[surahNumber]?.ur ?? 'اگلی سورۃ' : 'اختتام'}
-                </span>
-                <ChevronLeft size={16} />
+                <span>{surahNumber < 114 ? surahs[surahNumber]?.ur ?? 'اگلی سورۃ' : 'اختتام'}</span>
+                <ChevronLeft size={15} />
               </button>
             </footer>
           </>
         )}
       </main>
 
-      {/* Floating Mini Audio Bar inside Reader */}
-      {(audio.isPlaying || audio.currentTime > 0 || audio.mode === 'ayah') && (
-        <div className="reader-mini-player glass-popover" dir="ltr">
-          <button
-            type="button"
-            className="mini-play-btn"
-            onClick={() => void audio.togglePlayPause()}
-          >
-            {audio.isLoading ? (
-              <Loader2 size={16} className="spin" />
-            ) : audio.isPlaying ? (
-              <Pause size={16} fill="currentColor" />
-            ) : (
-              <Play size={16} fill="currentColor" style={{ marginLeft: 1 }} />
-            )}
-          </button>
+      {/* Long-Tap Ayah Context Menu Action Sheet */}
+      {contextAyah && surah && (
+        <div className="modal-backdrop" onClick={() => setContextAyah(null)}>
+          <div className="modal-sheet glass-popover sharp-box context-sheet" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <h3 className="ur-text" style={{ margin: 0, fontSize: 17 }}>
+                {surah.ur} — آیت {toUrduDigits(contextAyah.a)}
+              </h3>
+              <button type="button" className="reader-icon-btn sharp-box" onClick={() => setContextAyah(null)}>
+                <X size={16} />
+              </button>
+            </div>
 
-          <div className="mini-meta" dir="rtl">
-            <span className="mini-title ur-text">
-              {surahs.find((s) => s.n === audio.surahNumber)?.ur ?? `سورۃ ${audio.surahNumber}`}
-              {audio.mode === 'ayah' && audio.ayahNumber ? ` • آیت ${toUrduDigits(audio.ayahNumber)}` : ''}
-            </span>
-            <span className="mini-time" dir="ltr">
-              {formatTime(audio.currentTime)} / {formatTime(audio.duration)}
-            </span>
+            <div className="ctx-preview ar-text">{contextAyah.ar}</div>
+
+            {/* Bookmark color strip */}
+            <div className="ctx-color-strip">
+              <span className="ur-text">بک مارک رنگ:</span>
+              <div className="ctx-colors">
+                {BOOKMARK_COLORS.map((c) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    className="bm-color-btn"
+                    style={{ backgroundColor: c.hex }}
+                    title={c.label}
+                    onClick={() => {
+                      const existing = bookmarkMap.get(`${surah.n}:${contextAyah.a}`);
+                      if (existing) onToggleBookmark(surah, contextAyah, c.id);
+                      onToggleBookmark(surah, contextAyah, c.id);
+                      setContextAyah(null);
+                    }}
+                  />
+                ))}
+              </div>
+            </div>
+
+            <div className="ctx-grid">
+              <button
+                type="button"
+                className="ctx-btn sharp-box ur-text"
+                onClick={() => {
+                  audio.setPlayScope('surah');
+                  void audio.playAyah(surah.n, contextAyah, ayahs);
+                  setContextAyah(null);
+                  onNotify(`آیت ${toUrduDigits(contextAyah.a)} سے تلاوت شروع`);
+                }}
+              >
+                <Volume2 size={15} /> یہاں سے تلاوت
+              </button>
+
+              <button
+                type="button"
+                className="ctx-btn sharp-box ur-text"
+                onClick={() => {
+                  audio.setPlayScope('ayah');
+                  audio.setSingleAyahNumber(contextAyah.a);
+                  void audio.playAyah(surah.n, contextAyah, ayahs);
+                  setContextAyah(null);
+                  onNotify(`صرف آیت ${toUrduDigits(contextAyah.a)} چلائی گئی`);
+                }}
+              >
+                <Repeat1 size={15} /> صرف یہی آیت
+              </button>
+
+              <button
+                type="button"
+                className="ctx-btn sharp-box ur-text"
+                onClick={() => {
+                  const end = Math.min(ayahs.length, contextAyah.a + 4);
+                  void audio.playRange(surah.n, contextAyah.a, end);
+                  setContextAyah(null);
+                  onNotify(`آیت ${toUrduDigits(contextAyah.a)} تا ${toUrduDigits(end)} شروع`);
+                }}
+              >
+                <Play size={15} /> ۵ آیات کی حد سنیں
+              </button>
+
+              <button
+                type="button"
+                className="ctx-btn sharp-box ur-text"
+                onClick={() => {
+                  const existing = notes[`${surah.n}:${contextAyah.a}`];
+                  setEditingNote({ ayah: contextAyah.a, text: existing?.text ?? '' });
+                  setContextAyah(null);
+                }}
+              >
+                <NotebookPen size={15} /> نوٹ / تدبر
+              </button>
+
+              <button
+                type="button"
+                className="ctx-btn sharp-box ur-text"
+                onClick={() => {
+                  void copyPayload(contextAyah, 'both');
+                  setContextAyah(null);
+                }}
+              >
+                <Copy size={15} /> مکمل کاپی
+              </button>
+
+              <button
+                type="button"
+                className="ctx-btn sharp-box ur-text"
+                onClick={() => {
+                  void copyPayload(contextAyah, 'ar');
+                  setContextAyah(null);
+                }}
+              >
+                <Copy size={15} /> صرف عربی کاپی
+              </button>
+
+              <button
+                type="button"
+                className="ctx-btn sharp-box ur-text"
+                onClick={() => {
+                  void copyPayload(contextAyah, 'ur');
+                  setContextAyah(null);
+                }}
+              >
+                <Copy size={15} /> صرف اردو کاپی
+              </button>
+
+              <button
+                type="button"
+                className="ctx-btn sharp-box ur-text"
+                onClick={() => {
+                  void handleShare(contextAyah);
+                  setContextAyah(null);
+                }}
+              >
+                <Share2 size={15} /> شیئر کریں
+              </button>
+            </div>
           </div>
-
-          <button
-            type="button"
-            className="mini-close-btn"
-            onClick={() => {
-              audio.pause();
-              audio.stopAyahMode();
-            }}
-            aria-label="بند کریں"
-          >
-            <X size={15} />
-          </button>
         </div>
       )}
 
-      {/* Personal Note Editor Modal */}
+      {/* Note Editor Sheet */}
       {editingNote && (
         <div className="modal-backdrop" onClick={() => setEditingNote(null)}>
-          <div className="modal-sheet glass-popover note-sheet" onClick={(e) => e.stopPropagation()}>
+          <div className="modal-sheet glass-popover sharp-box note-sheet" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
-              <h3 className="ur-text">
+              <h3 className="ur-text" style={{ margin: 0 }}>
                 ذاتی نوٹ / تدبر — آیت {toUrduDigits(editingNote.ayah)}
               </h3>
-              <button type="button" className="reader-icon-btn" onClick={() => setEditingNote(null)}>
-                <X size={18} />
+              <button type="button" className="reader-icon-btn sharp-box" onClick={() => setEditingNote(null)}>
+                <X size={16} />
               </button>
             </div>
             <textarea
-              className="note-textarea ur-text"
+              className="note-textarea sharp-box ur-text"
               rows={5}
               placeholder="اس آیت کے متعلق اپنا ذاتی نوٹ یا نکتہ لکھیں۔۔۔"
               value={editingNote.text}
@@ -746,7 +910,7 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
               {notes[`${surahNumber}:${editingNote.ayah}`] && (
                 <button
                   type="button"
-                  className="btn-danger ur-text"
+                  className="btn-danger sharp-box ur-text"
                   onClick={() => {
                     onSaveNote(surahNumber, editingNote.ayah, '');
                     setEditingNote(null);
@@ -757,7 +921,7 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
               )}
               <button
                 type="button"
-                className="btn-primary ur-text"
+                className="btn-primary sharp-box ur-text"
                 onClick={() => {
                   onSaveNote(surahNumber, editingNote.ayah, editingNote.text);
                   setEditingNote(null);

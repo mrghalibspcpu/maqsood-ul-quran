@@ -71,7 +71,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
     [favorites, surahs],
   );
 
-  // Ensure Row 5 always shows at least 5 glass bubbles visually matching mockup
   const emptyFavSlots = Math.max(0, 5 - favoriteSurahs.length);
 
   const handleCardPress = (surahNum: number, ayahNum?: number) => {
@@ -81,27 +80,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
   return (
     <div className="home-shell">
-      {/* Ultra-slim glowing app header */}
-      <header className="home-brand-bar">
-        <div className="brand-title-wrap">
-          <h1 className="brand-title ar-text">مقصود القرآن</h1>
-          <span className="brand-sub ur-text">بلا تفریقِ مسلک • مکمل و مصحح ترجمہ</span>
-        </div>
-        <button
-          type="button"
-          className="brand-info-chip ur-text"
-          onClick={() => {
-            void hapticTap('light');
-            onOpenIndex();
-          }}
-        >
-          <span>۳۰ پارے</span>
-        </button>
-      </header>
-
-      {/* Container 1 — Tilawat Listening Panel */}
+      {/* Container 1 — Top-most Tilawat Listening Panel (no header above it!) */}
       <PlayerCard
         audio={audio}
+        surahs={surahs}
         surah={activeSurah}
         qariId={qariId}
         playbackRate={playbackRate}
@@ -110,136 +92,40 @@ export const HomeView: React.FC<HomeViewProps> = ({
         onOpenReader={onOpenSurah}
       />
 
-      {/* Row 2 — Most Famous Surahs (circular glass bubbles, 5 visible) */}
-      <section className="home-section" aria-label="مشہور سورتیں">
-        <div className="row-caption">
-          <span className="ur-text">مشہور سورتیں</span>
-          <span className="row-caption-line" />
-        </div>
-        <div className="bubble-row scroll-x" dir="ltr">
-          {FAMOUS_SURAHS.map((item) => {
-            const isPlayingThis = audio.surahNumber === item.surah && audio.isPlaying && !item.ayah;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                className={`glass-bubble ${isPlayingThis ? 'bubble-playing' : ''}`}
-                onClick={() => handleCardPress(item.surah, item.ayah)}
-                onContextMenu={(e) => {
-                  e.preventDefault();
-                  void hapticTap('medium');
-                  if (!item.ayah) onToggleFavorite(item.surah);
-                }}
-              >
-                <span className="bubble-num">{toUrduDigits(item.surah)}</span>
-                <span className="bubble-name ar-text">{item.labelAr}</span>
-                {item.ayah && <span className="bubble-sub ur-text">{toUrduDigits(item.ayah)}</span>}
-              </button>
-            );
-          })}
-        </div>
-      </section>
+      {/* Row 2 — Most Famous Surahs (circular glass bubbles, NO caption text above!) */}
+      <div className="bubble-row scroll-x" dir="ltr" aria-label="مشہور سورتیں">
+        {FAMOUS_SURAHS.map((item) => {
+          const isPlayingThis = audio.surahNumber === item.surah && audio.isPlaying && !item.ayah;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              className={`glass-bubble ${isPlayingThis ? 'bubble-playing' : ''}`}
+              onClick={() => handleCardPress(item.surah, item.ayah)}
+              onContextMenu={(e) => {
+                e.preventDefault();
+                void hapticTap('medium');
+                if (!item.ayah) onToggleFavorite(item.surah);
+              }}
+            >
+              <span className="bubble-num">{toUrduDigits(item.surah)}</span>
+              <span className="bubble-name ar-text">{item.labelAr}</span>
+              {item.ayah && <span className="bubble-sub ur-text">{toUrduDigits(item.ayah)}</span>}
+            </button>
+          );
+        })}
+      </div>
 
-      {/* Row 3 — Surahs 1 to 56 (tall vertical glass pillars, 7 visible) */}
-      <section className="home-section" aria-label="سورتیں ۱ تا ۵۶">
-        <div className="row-caption">
-          <span className="ur-text">سورتیں ۱ تا ۵۶ (الفاتحہ تا الواقعہ)</span>
-          <span className="row-caption-line" />
-        </div>
-        <div className="pillar-row scroll-x" dir="ltr">
-          {surahs1To56.map((s) => {
-            const isFav = favorites.includes(s.n);
-            const isCurrent = audio.surahNumber === s.n;
-            return (
-              <button
-                key={s.n}
-                type="button"
-                className={`glass-pillar ${isCurrent ? 'pillar-current' : ''} ${isFav ? 'pillar-fav' : ''}`}
-                onClick={() => handleCardPress(s.n)}
-                onContextMenu={(e) => {
-                  e.preventDefault();
-                  void hapticTap('medium');
-                  onToggleFavorite(s.n);
-                }}
-              >
-                <span className="pillar-num">{s.n}</span>
-                <span className="pillar-name-wrap">
-                  <span className="pillar-name ar-text">{s.arShort}</span>
-                </span>
-                <span className="pillar-bottom">
-                  {isFav ? (
-                    <Heart size={9} fill="currentColor" className="pillar-heart" />
-                  ) : (
-                    <span className="pillar-ayahs">{toUrduDigits(s.ac)}</span>
-                  )}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* Row 4 — Surahs 114 down to 57 Reverse List (tall vertical glass pillars, 7 visible) */}
-      <section className="home-section" aria-label="سورتیں ۱۱۴ تا ۵۷">
-        <div className="row-caption">
-          <span className="ur-text">سورتیں ۱۱۴ تا ۵۷ (الناس تا الحدید)</span>
-          <span className="row-caption-line" />
-        </div>
-        <div className="pillar-row scroll-x" dir="ltr">
-          {surahs114To57.map((s) => {
-            const isFav = favorites.includes(s.n);
-            const isCurrent = audio.surahNumber === s.n;
-            return (
-              <button
-                key={s.n}
-                type="button"
-                className={`glass-pillar pillar-alt ${isCurrent ? 'pillar-current' : ''} ${isFav ? 'pillar-fav' : ''}`}
-                onClick={() => handleCardPress(s.n)}
-                onContextMenu={(e) => {
-                  e.preventDefault();
-                  void hapticTap('medium');
-                  onToggleFavorite(s.n);
-                }}
-              >
-                <span className="pillar-num">{s.n}</span>
-                <span className="pillar-name-wrap">
-                  <span className="pillar-name ar-text">{s.arShort}</span>
-                </span>
-                <span className="pillar-bottom">
-                  {isFav ? (
-                    <Heart size={9} fill="currentColor" className="pillar-heart" />
-                  ) : (
-                    <span className="pillar-ayahs">{toUrduDigits(s.ac)}</span>
-                  )}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* Row 5 — User's Favorite Surahs (circular glass bubbles, 5 visible) */}
-      <section className="home-section" aria-label="پسندیدہ سورتیں">
-        <div className="row-caption">
-          <span className="ur-text">پسندیدہ سورتیں</span>
-          <span className="row-caption-line" />
-          <button
-            type="button"
-            className="caption-action ur-text"
-            onClick={() => {
-              void hapticTap('light');
-              onOpenFavoritesPicker();
-            }}
-          >
-            ترتیب دیں +
-          </button>
-        </div>
-        <div className="bubble-row scroll-x" dir="ltr">
-          {favoriteSurahs.map((s) => (
+      {/* Row 3 — Surahs 1 to 56 (sharp-cornered horizontal-name glass cards, NO caption text!) */}
+      <div className="pillar-row scroll-x" dir="ltr" aria-label="سورتیں ۱ تا ۵۶">
+        {surahs1To56.map((s) => {
+          const isFav = favorites.includes(s.n);
+          const isCurrent = audio.surahNumber === s.n;
+          return (
             <button
               key={s.n}
               type="button"
-              className="glass-bubble bubble-fav"
+              className={`glass-pillar sharp-box ${isCurrent ? 'pillar-current' : ''} ${isFav ? 'pillar-fav' : ''}`}
               onClick={() => handleCardPress(s.n)}
               onContextMenu={(e) => {
                 e.preventDefault();
@@ -247,38 +133,97 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 onToggleFavorite(s.n);
               }}
             >
-              <span className="bubble-fav-dot">
-                <Heart size={8} fill="currentColor" />
+              <span className="pillar-num">{s.n}</span>
+              <span className="pillar-name-wrap">
+                <span className="pillar-name ar-text">{s.arShort}</span>
               </span>
-              <span className="bubble-num">{toUrduDigits(s.n)}</span>
-              <span className="bubble-name ar-text">{s.arShort}</span>
+              <span className="pillar-bottom">
+                {isFav ? (
+                  <Heart size={8} fill="currentColor" className="pillar-heart" />
+                ) : (
+                  <span className="pillar-ayahs">{toUrduDigits(s.ac)}</span>
+                )}
+              </span>
             </button>
-          ))}
+          );
+        })}
+      </div>
 
-          {Array.from({ length: emptyFavSlots }).map((_, idx) => (
+      {/* Row 4 — Surahs 114 down to 57 Reverse List (sharp-cornered horizontal-name glass cards!) */}
+      <div className="pillar-row scroll-x" dir="ltr" aria-label="سورتیں ۱۱۴ تا ۵۷">
+        {surahs114To57.map((s) => {
+          const isFav = favorites.includes(s.n);
+          const isCurrent = audio.surahNumber === s.n;
+          return (
             <button
-              key={`empty-${idx}`}
+              key={s.n}
               type="button"
-              className="glass-bubble bubble-empty"
-              onClick={() => {
-                void hapticTap('light');
-                onOpenFavoritesPicker();
+              className={`glass-pillar pillar-alt sharp-box ${isCurrent ? 'pillar-current' : ''} ${isFav ? 'pillar-fav' : ''}`}
+              onClick={() => handleCardPress(s.n)}
+              onContextMenu={(e) => {
+                e.preventDefault();
+                void hapticTap('medium');
+                onToggleFavorite(s.n);
               }}
-              aria-label="پسندیدہ سورۃ شامل کریں"
             >
-              <Plus size={18} className="bubble-plus" />
-              {idx === 0 && favoriteSurahs.length === 0 && (
-                <span className="bubble-empty-label ur-text">شامل کریں</span>
-              )}
+              <span className="pillar-num">{s.n}</span>
+              <span className="pillar-name-wrap">
+                <span className="pillar-name ar-text">{s.arShort}</span>
+              </span>
+              <span className="pillar-bottom">
+                {isFav ? (
+                  <Heart size={8} fill="currentColor" className="pillar-heart" />
+                ) : (
+                  <span className="pillar-ayahs">{toUrduDigits(s.ac)}</span>
+                )}
+              </span>
             </button>
-          ))}
-        </div>
-      </section>
+          );
+        })}
+      </div>
 
-      {/* Row 6 — Glass Search Bar */}
+      {/* Row 5 — User's Favorite Surahs (circular glass bubbles, NO caption text!) */}
+      <div className="bubble-row scroll-x" dir="ltr" aria-label="پسندیدہ سورتیں">
+        {favoriteSurahs.map((s) => (
+          <button
+            key={s.n}
+            type="button"
+            className="glass-bubble bubble-fav"
+            onClick={() => handleCardPress(s.n)}
+            onContextMenu={(e) => {
+              e.preventDefault();
+              void hapticTap('medium');
+              onToggleFavorite(s.n);
+            }}
+          >
+            <span className="bubble-fav-dot">
+              <Heart size={8} fill="currentColor" />
+            </span>
+            <span className="bubble-num">{toUrduDigits(s.n)}</span>
+            <span className="bubble-name ar-text">{s.arShort}</span>
+          </button>
+        ))}
+
+        {Array.from({ length: emptyFavSlots }).map((_, idx) => (
+          <button
+            key={`empty-${idx}`}
+            type="button"
+            className="glass-bubble bubble-empty"
+            onClick={() => {
+              void hapticTap('light');
+              onOpenFavoritesPicker();
+            }}
+            aria-label="پسندیدہ سورۃ شامل کریں"
+          >
+            <Plus size={16} className="bubble-plus" />
+          </button>
+        ))}
+      </div>
+
+      {/* Row 6 — Sharp-Cornered Glass Search Bar */}
       <button
         type="button"
-        className="glass-search-bar"
+        className="glass-search-bar sharp-box"
         onClick={() => {
           void hapticTap('light');
           onOpenSearch();
@@ -287,17 +232,17 @@ export const HomeView: React.FC<HomeViewProps> = ({
       >
         <span className="search-corner-accent" aria-hidden="true" />
         <span className="search-placeholder ur-text">
-          سورۃ، آیت، اردو ترجمہ یا عربی متن تلاش کریں۔۔۔
+          سورۃ، آیت، اردو ترجمہ یا عربی تلاش کریں۔۔۔
         </span>
         <span className="search-glass-icon" aria-hidden="true">
-          <Search size={19} />
+          <Search size={17} />
         </span>
       </button>
 
-      {/* Row 7 — 4 Hexagonal Glass Action Buttons */}
+      {/* Row 7 — 4 Hexagonal Glass Buttons */}
       <nav className="hex-row" aria-label="فوری بٹنز" dir="ltr">
         <GlassHexButton
-          icon={<Settings size={20} />}
+          icon={<Settings size={18} />}
           label="ترتیبات"
           onClick={() => {
             void hapticTap('light');
@@ -305,7 +250,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           }}
         />
         <GlassHexButton
-          icon={<BookMarked size={20} />}
+          icon={<BookMarked size={18} />}
           label="آخری مطالعہ"
           badge={lastRead ? toUrduDigits(lastRead.surah) : undefined}
           onClick={() => {
@@ -314,7 +259,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           }}
         />
         <GlassHexButton
-          icon={<LayoutGrid size={20} />}
+          icon={<LayoutGrid size={18} />}
           label="فہرست"
           onClick={() => {
             void hapticTap('light');
@@ -322,7 +267,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           }}
         />
         <GlassHexButton
-          icon={<Bookmark size={20} />}
+          icon={<Bookmark size={18} />}
           label="بک مارکس"
           badge={bookmarksCount > 0 ? toUrduDigits(bookmarksCount) : undefined}
           onClick={() => {

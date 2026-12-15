@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   CheckCircle2,
   Download,
+  ImagePlus,
   Info,
   Trash2,
   Upload,
@@ -40,6 +41,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const [corrections, setCorrections] = useState<CorrectionItem[]>([]);
   const [showCorrections, setShowCorrections] = useState(false);
   const fileRef = useRef<HTMLInputElement | null>(null);
+  const wpFileRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     if (tab === 'audio') {
@@ -80,6 +82,23 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     e.target.value = '';
   };
 
+  const handleCustomWallpaper = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 4 * 1024 * 1024) {
+      onNotify('تصویر 4MB سے چھوٹی ہونی چاہیے');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = String(reader.result);
+      onUpdateSettings({ wallpaper: 'custom', customWallpaper: dataUrl });
+      onNotify('کسٹم وال پیپر سیٹ ہو گیا');
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  };
+
   const handleReset = () => {
     if (window.confirm('کیا آپ تمام بک مارکس، پسندیدہ سورتیں، نوٹس اور ترتیبات ری سیٹ کرنا چاہتے ہیں؟')) {
       resetAllUserData();
@@ -88,34 +107,36 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     }
   };
 
+  const presetKeys = Object.keys(WALLPAPERS) as Array<Exclude<WallpaperTheme, 'custom'>>;
+
   return (
     <div className="modal-backdrop full-sheet-backdrop" onClick={onClose}>
       <div className="full-sheet glass-popover" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
           <h2 className="ur-text modal-title">ترتیبات</h2>
-          <button type="button" className="reader-icon-btn" onClick={onClose} aria-label="بند کریں">
-            <X size={20} />
+          <button type="button" className="reader-icon-btn sharp-box" onClick={onClose} aria-label="بند کریں">
+            <X size={19} />
           </button>
         </div>
 
         <div className="chip-row">
           <button
             type="button"
-            className={`mode-chip ur-text ${tab === 'general' ? 'mode-chip-active' : ''}`}
+            className={`mode-chip sharp-box ur-text ${tab === 'general' ? 'mode-chip-active' : ''}`}
             onClick={() => setTab('general')}
           >
-            فونٹ اور تھیم
+            فونٹ اور وال پیپر
           </button>
           <button
             type="button"
-            className={`mode-chip ur-text ${tab === 'audio' ? 'mode-chip-active' : ''}`}
+            className={`mode-chip sharp-box ur-text ${tab === 'audio' ? 'mode-chip-active' : ''}`}
             onClick={() => setTab('audio')}
           >
-            تلاوت و آف لائن
+            قاری ({toUrduDigits(QARIS.length)}) و آف لائن
           </button>
           <button
             type="button"
-            className={`mode-chip ur-text ${tab === 'about' ? 'mode-chip-active' : ''}`}
+            className={`mode-chip sharp-box ur-text ${tab === 'about' ? 'mode-chip-active' : ''}`}
             onClick={() => setTab('about')}
           >
             تعارف و تصحیح
@@ -123,36 +144,35 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         </div>
 
         <div className="sheet-scroll">
-          {/* General / Typography / Theme */}
           {tab === 'general' && (
             <div className="settings-stack">
               {/* Live Typography Preview */}
-              <div className="setting-card glass-panel-soft preview-card">
+              <div className="setting-card glass-panel-soft sharp-box preview-card">
                 <div className="preview-label ur-text">فونٹ پیش نظارہ</div>
                 <div
                   className="ar-text preview-ar"
-                  style={{ fontSize: `${settings.arabicFontSize}px` }}
+                  style={{ fontSize: `${settings.arabicFontSize}px`, lineHeight: settings.lineHeightScale + 0.1 }}
                 >
                   بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ
                 </div>
                 <div
                   className="ur-text preview-ur"
-                  style={{ fontSize: `${settings.urduFontSize}px` }}
+                  style={{ fontSize: `${settings.urduFontSize}px`, lineHeight: settings.lineHeightScale }}
                 >
                   تمام تعریفیں صرف اللہ ہی کے لیے ہیں، جو تمام جہانوں کا رب ہے۔
                 </div>
               </div>
 
               {/* Font Sliders */}
-              <div className="setting-card glass-panel-soft">
+              <div className="setting-card glass-panel-soft sharp-box">
                 <label className="slider-row">
                   <div className="slider-head">
-                    <span className="ur-text">عربی فونٹ سائز (Al Qalam Quran Majeed)</span>
-                    <span className="slider-val">{toUrduDigits(settings.arabicFontSize)}</span>
+                    <span className="ur-text">عربی فونٹ سائز</span>
+                    <span className="slider-val">{toUrduDigits(settings.arabicFontSize)} px</span>
                   </div>
                   <input
                     type="range"
-                    min={20}
+                    min={16}
                     max={48}
                     value={settings.arabicFontSize}
                     onChange={(e) => onUpdateSettings({ arabicFontSize: Number(e.target.value) })}
@@ -161,15 +181,30 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
                 <label className="slider-row">
                   <div className="slider-head">
-                    <span className="ur-text">اردو فونٹ سائز (Jameel Noori Nastaleeq)</span>
-                    <span className="slider-val">{toUrduDigits(settings.urduFontSize)}</span>
+                    <span className="ur-text">اردو فونٹ سائز</span>
+                    <span className="slider-val">{toUrduDigits(settings.urduFontSize)} px</span>
                   </div>
                   <input
                     type="range"
-                    min={16}
-                    max={36}
+                    min={12}
+                    max={34}
                     value={settings.urduFontSize}
                     onChange={(e) => onUpdateSettings({ urduFontSize: Number(e.target.value) })}
+                  />
+                </label>
+
+                <label className="slider-row">
+                  <div className="slider-head">
+                    <span className="ur-text">لائن گیپ (Line Spacing)</span>
+                    <span className="slider-val">{settings.lineHeightScale.toFixed(1)}</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={1.6}
+                    max={2.6}
+                    step={0.1}
+                    value={settings.lineHeightScale}
+                    onChange={(e) => onUpdateSettings({ lineHeightScale: Number(e.target.value) })}
                   />
                 </label>
 
@@ -188,17 +223,17 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 </label>
               </div>
 
-              {/* Wallpaper Picker */}
-              <div className="setting-card glass-panel-soft">
-                <div className="setting-section-title ur-text">ڈارک تھیم وال پیپر</div>
+              {/* 7 Realistic Dark Wallpapers + Custom Upload */}
+              <div className="setting-card glass-panel-soft sharp-box">
+                <div className="setting-section-title ur-text">حقیقت پسندانہ ڈارک وال پیپرز</div>
                 <div className="wallpaper-grid">
-                  {(Object.keys(WALLPAPERS) as WallpaperTheme[]).map((key) => {
+                  {presetKeys.map((key) => {
                     const wp = WALLPAPERS[key];
                     return (
                       <button
                         key={key}
                         type="button"
-                        className={`wp-choice ${settings.wallpaper === key ? 'wp-choice-active' : ''}`}
+                        className={`wp-choice sharp-box ${settings.wallpaper === key ? 'wp-choice-active' : ''}`}
                         onClick={() => onUpdateSettings({ wallpaper: key })}
                       >
                         <div
@@ -210,11 +245,37 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       </button>
                     );
                   })}
+
+                  <button
+                    type="button"
+                    className={`wp-choice sharp-box ${settings.wallpaper === 'custom' ? 'wp-choice-active' : ''}`}
+                    onClick={() => wpFileRef.current?.click()}
+                  >
+                    <div
+                      className="wp-swatch wp-custom-swatch"
+                      style={
+                        settings.customWallpaper
+                          ? { backgroundImage: `url(${settings.customWallpaper})` }
+                          : undefined
+                      }
+                    >
+                      {!settings.customWallpaper && <ImagePlus size={18} />}
+                    </div>
+                    <span className="ur-text wp-name">اپنی تصویر</span>
+                    <span className="ur-text wp-sub">گیلری سے منتخب</span>
+                  </button>
+                  <input
+                    ref={wpFileRef}
+                    type="file"
+                    accept="image/*"
+                    style={{ display: 'none' }}
+                    onChange={handleCustomWallpaper}
+                  />
                 </div>
               </div>
 
               {/* Reading Toggles */}
-              <div className="setting-card glass-panel-soft toggles-card">
+              <div className="setting-card glass-panel-soft sharp-box toggles-card">
                 {[
                   { key: 'showMarkers' as const, label: 'پارہ اور رکوع کے نشانات دکھائیں' },
                   { key: 'showBismillahUrdu' as const, label: 'بسم اللہ کا اردو ترجمہ دکھائیں' },
@@ -235,18 +296,18 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               </div>
 
               {/* Backup / Restore / Reset */}
-              <div className="setting-card glass-panel-soft">
+              <div className="setting-card glass-panel-soft sharp-box">
                 <div className="setting-section-title ur-text">بیک اپ اور ڈیٹا</div>
                 <div className="backup-btns">
-                  <button type="button" className="mini-glass-pill ur-text" onClick={handleExport}>
-                    <Download size={14} /> بیک اپ محفوظ کریں
+                  <button type="button" className="mini-glass-pill sharp-box ur-text" onClick={handleExport}>
+                    <Download size={13} /> بیک اپ محفوظ کریں
                   </button>
                   <button
                     type="button"
-                    className="mini-glass-pill ur-text"
+                    className="mini-glass-pill sharp-box ur-text"
                     onClick={() => fileRef.current?.click()}
                   >
-                    <Upload size={14} /> بیک اپ بحال کریں
+                    <Upload size={13} /> بیک اپ بحال کریں
                   </button>
                   <input
                     ref={fileRef}
@@ -256,24 +317,26 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     onChange={handleImport}
                   />
                 </div>
-                <button type="button" className="btn-danger-outline ur-text" onClick={handleReset}>
-                  <Trash2 size={14} /> تمام صارف ڈیٹا ری سیٹ کریں
+                <button type="button" className="btn-danger-outline sharp-box ur-text" onClick={handleReset}>
+                  <Trash2 size={13} /> تمام صارف ڈیٹا ری سیٹ کریں
                 </button>
               </div>
             </div>
           )}
 
-          {/* Audio & Offline Cache Tab */}
+          {/* 16 Qaris & Offline Audio Tab */}
           {tab === 'audio' && (
             <div className="settings-stack">
-              <div className="setting-card glass-panel-soft">
-                <div className="setting-section-title ur-text">پسندیدہ قاری منتخب کریں</div>
+              <div className="setting-card glass-panel-soft sharp-box">
+                <div className="setting-section-title ur-text">
+                  پسندیدہ قاری منتخب کریں ({toUrduDigits(QARIS.length)} کاپی رائٹ فری قراء)
+                </div>
                 <div className="qari-select-list">
                   {QARIS.map((q) => (
                     <button
                       key={q.id}
                       type="button"
-                      className={`qari-select-row ${settings.qariId === q.id ? 'qari-row-active' : ''}`}
+                      className={`qari-select-row sharp-box ${settings.qariId === q.id ? 'qari-row-active' : ''}`}
                       onClick={() => {
                         onUpdateSettings({ qariId: q.id });
                         onNotify(`قاری: ${q.nameUr}`);
@@ -283,16 +346,16 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         <div className="ur-text qari-sel-name">{q.nameUr}</div>
                         <div className="qari-sel-en">{q.nameEn} • {q.styleUr}</div>
                       </div>
-                      {settings.qariId === q.id && <CheckCircle2 size={18} className="cyan-icon" />}
+                      {settings.qariId === q.id && <CheckCircle2 size={17} className="cyan-icon" />}
                     </button>
                   ))}
                 </div>
               </div>
 
-              <div className="setting-card glass-panel-soft">
+              <div className="setting-card glass-panel-soft sharp-box">
                 <div className="slider-head">
                   <span className="ur-text">
-                    <WifiOff size={14} /> آف لائن محفوظ شدہ تلاوتیں ({toUrduDigits(cachedList.length)})
+                    <WifiOff size={13} /> آف لائن محفوظ شدہ تلاوتیں ({toUrduDigits(cachedList.length)})
                   </span>
                   {cachedList.length > 0 && (
                     <button
@@ -318,20 +381,20 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       const sm = surahs.find((s) => s.n === item.surah);
                       const q = QARIS.find((x) => x.id === item.qariId);
                       return (
-                        <div key={item.url} className="surah-list-row">
+                        <div key={item.url} className="surah-list-row sharp-box">
                           <div className="idx-mid">
                             <span className="ur-text idx-ur">{sm?.ur ?? `سورۃ ${item.surah}`}</span>
                             <span className="idx-sub ur-text">{q?.nameUr ?? item.qariId}</span>
                           </div>
                           <button
                             type="button"
-                            className="bm-del-btn"
+                            className="bm-del-btn sharp-box"
                             onClick={async () => {
                               await removeCachedSurahAudio(item.qariId, item.surah);
                               setCachedList((prev) => prev.filter((x) => x.url !== item.url));
                             }}
                           >
-                            <Trash2 size={14} />
+                            <Trash2 size={13} />
                           </button>
                         </div>
                       );
@@ -342,22 +405,22 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             </div>
           )}
 
-          {/* About & Proofreading Corrections Log */}
+          {/* About & Corrections Log */}
           {tab === 'about' && (
             <div className="settings-stack">
-              <div className="setting-card glass-panel-soft about-hero">
-                <img src="./assets/app-icon.png" alt="Maqsood ul Quran" className="about-icon" />
+              <div className="setting-card glass-panel-soft sharp-box about-hero">
+                <img src="./assets/app-icon.png" alt="مقصود القرآن" className="about-icon" />
                 <h3 className="ar-text about-title">مقصود القرآن</h3>
                 <p className="ur-text about-mission">
                   یہ قرآنِ مجید کا منفرد، غیر جانبدار اور بلا تفریقِ مسلک اردو ترجمہ ہے، جو کسی خاص فرقے سے
-                  منسوب نہیں۔ اس کا مقصد صرف خالص قرآنی پیغام کو عام فہم اردو میں پیش کرنا ہے۔
+                  منسوب نہیں۔ ورژن ۲.۰.۰ — مکمل آف لائن، بیک گراؤنڈ آڈیو، اور آیت بہ آیت سنک کے ساتھ۔
                 </p>
               </div>
 
               {metadata && (
-                <div className="setting-card glass-panel-soft">
+                <div className="setting-card glass-panel-soft sharp-box">
                   <div className="setting-section-title ur-text">
-                    <Info size={14} /> ڈیٹا بیس تفصیلات
+                    <Info size={13} /> ڈیٹا بیس تفصیلات
                   </div>
                   <div className="meta-kv-grid ur-text">
                     <div><span>کل سورتیں</span><strong>{toUrduDigits(metadata.total_surahs)}</strong></div>
@@ -367,13 +430,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     <div><span>کل منزلیں</span><strong>{toUrduDigits(metadata.total_manzils)}</strong></div>
                     <div><span>سجدہ تلاوت</span><strong>{toUrduDigits(metadata.total_sajdah_tilawat)}</strong></div>
                     <div><span>تصحیحات لاگ</span><strong>{toUrduDigits(metadata.total_corrections)}</strong></div>
-                    <div><span>عربی فونٹ</span><strong>Al Qalam Quran Majeed</strong></div>
-                    <div><span>اردو فونٹ</span><strong>Jameel Noori Nastaleeq</strong></div>
+                    <div><span>کل قراء</span><strong>{toUrduDigits(QARIS.length)}</strong></div>
                   </div>
                 </div>
               )}
 
-              <div className="setting-card glass-panel-soft">
+              <div className="setting-card glass-panel-soft sharp-box">
                 <button
                   type="button"
                   className="corrections-toggle ur-text"
@@ -386,9 +448,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 {showCorrections && (
                   <div className="corrections-list">
                     {corrections.map((c) => (
-                      <div key={c.id} className="corr-item">
+                      <div key={c.id} className="corr-item sharp-box">
                         <div className="corr-top">
-                          <span className="ayah-num-badge">
+                          <span className="ayah-num-badge sharp-box">
                             {toUrduDigits(c.surah_number)}:{toUrduDigits(c.ayah_number ?? 0)}
                           </span>
                           <span className="corr-type ur-text">{c.issue_type}</span>

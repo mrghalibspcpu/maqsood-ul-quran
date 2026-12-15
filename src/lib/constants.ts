@@ -16,12 +16,17 @@ export const FAMOUS_SURAHS: FamousSurahItem[] = [
   { id: 's114', surah: 114, labelUr: 'الناس', labelAr: 'الناس', subtitle: 'معوذتین' },
 ];
 
+/**
+ * 16 open, copyright-free Quran reciters served via canonical HTTPS CDNs
+ * (Islamic Network CDN & MP3Quran) — all supporting ayah-by-ayah live sync.
+ * Default Qari: Mishary Rashid Alafasy.
+ */
 export const QARIS: Qari[] = [
   {
     id: 'alafasy',
     nameUr: 'مشاري راشد العفاسي',
     nameEn: 'Mishary Alafasy',
-    styleUr: 'مرتل',
+    styleUr: 'مرتل • ڈیفالٹ',
     surahUrl: (p) => `https://server8.mp3quran.net/afs/${p}.mp3`,
     surahFallbackUrl: (n) => `https://cdn.islamic.network/quran/audio-surah/128/ar.alafasy/${n}.mp3`,
     ayahUrl: (id) => `https://cdn.islamic.network/quran/audio/128/ar.alafasy/${id}.mp3`,
@@ -29,11 +34,38 @@ export const QARIS: Qari[] = [
   {
     id: 'abdulbasit',
     nameUr: 'عبد الباسط عبد الصمد',
-    nameEn: 'Abdul Basit',
+    nameEn: 'Abdul Basit (Murattal)',
     styleUr: 'مرتل',
     surahUrl: (p) => `https://server7.mp3quran.net/basit/${p}.mp3`,
     surahFallbackUrl: (n) => `https://cdn.islamic.network/quran/audio-surah/128/ar.abdulbasitmurattal/${n}.mp3`,
     ayahUrl: (id) => `https://cdn.islamic.network/quran/audio/128/ar.abdulbasitmurattal/${id}.mp3`,
+  },
+  {
+    id: 'abdulsamad',
+    nameUr: 'عبد الباسط (مجود)',
+    nameEn: 'Abdul Basit (Mujawwad)',
+    styleUr: 'مجود',
+    surahUrl: (p) => `https://server7.mp3quran.net/basit_mjwd/${p}.mp3`,
+    surahFallbackUrl: (n) => `https://cdn.islamic.network/quran/audio-surah/128/ar.abdulsamad/${n}.mp3`,
+    ayahUrl: (id) => `https://cdn.islamic.network/quran/audio/64/ar.abdulsamad/${id}.mp3`,
+  },
+  {
+    id: 'husary',
+    nameUr: 'محمود خلیل الحصری',
+    nameEn: 'Mahmoud Al-Husary',
+    styleUr: 'مرتل',
+    surahUrl: (p) => `https://server13.mp3quran.net/husr/${p}.mp3`,
+    surahFallbackUrl: (n) => `https://cdn.islamic.network/quran/audio-surah/128/ar.husary/${n}.mp3`,
+    ayahUrl: (id) => `https://cdn.islamic.network/quran/audio/128/ar.husary/${id}.mp3`,
+  },
+  {
+    id: 'husarymujawwad',
+    nameUr: 'محمود خلیل الحصری (مجود)',
+    nameEn: 'Al-Husary (Mujawwad)',
+    styleUr: 'مجود',
+    surahUrl: (p) => `https://server13.mp3quran.net/husr/Almusshaf-Al-Mojawwad/${p}.mp3`,
+    surahFallbackUrl: (n) => `https://cdn.islamic.network/quran/audio-surah/128/ar.husarymujawwad/${n}.mp3`,
+    ayahUrl: (id) => `https://cdn.islamic.network/quran/audio/128/ar.husarymujawwad/${id}.mp3`,
   },
   {
     id: 'maher',
@@ -45,15 +77,6 @@ export const QARIS: Qari[] = [
     ayahUrl: (id) => `https://cdn.islamic.network/quran/audio/128/ar.mahermuaiqly/${id}.mp3`,
   },
   {
-    id: 'ghamdi',
-    nameUr: 'سعد الغامدي',
-    nameEn: 'Saad Al-Ghamdi',
-    styleUr: 'مرتل',
-    surahUrl: (p) => `https://server7.mp3quran.net/s_gmd/${p}.mp3`,
-    surahFallbackUrl: (n) => `https://cdn.islamic.network/quran/audio-surah/128/ar.saoodshuraym/${n}.mp3`,
-    ayahUrl: (id) => `https://cdn.islamic.network/quran/audio/128/ar.alafasy/${id}.mp3`,
-  },
-  {
     id: 'sudais',
     nameUr: 'عبد الرحمن السديس',
     nameEn: 'Abdur-Rahman Sudais',
@@ -63,22 +86,121 @@ export const QARIS: Qari[] = [
     ayahUrl: (id) => `https://cdn.islamic.network/quran/audio/128/ar.abdurrahmaansudais/${id}.mp3`,
   },
   {
+    id: 'shuraim',
+    nameUr: 'سعود الشریم',
+    nameEn: 'Saud Al-Shuraim',
+    styleUr: 'حرم مکی',
+    surahUrl: (p) => `https://server7.mp3quran.net/shur/${p}.mp3`,
+    surahFallbackUrl: (n) => `https://cdn.islamic.network/quran/audio-surah/128/ar.saoodshuraym/${n}.mp3`,
+    ayahUrl: (id) => `https://cdn.islamic.network/quran/audio/64/ar.saoodshuraym/${id}.mp3`,
+  },
+  {
     id: 'minshawi',
     nameUr: 'محمد صديق المنشاوي',
-    nameEn: 'Al-Minshawi',
+    nameEn: 'Al-Minshawi (Murattal)',
     styleUr: 'مرتل',
     surahUrl: (p) => `https://server10.mp3quran.net/minsh/${p}.mp3`,
     surahFallbackUrl: (n) => `https://cdn.islamic.network/quran/audio-surah/128/ar.minshawi/${n}.mp3`,
     ayahUrl: (id) => `https://cdn.islamic.network/quran/audio/128/ar.minshawi/${id}.mp3`,
   },
+  {
+    id: 'minshawimujawwad',
+    nameUr: 'المنشاوي (مجود)',
+    nameEn: 'Al-Minshawi (Mujawwad)',
+    styleUr: 'مجود',
+    surahUrl: (p) => `https://server10.mp3quran.net/minsh/Almusshaf-Al-Mojawwad/${p}.mp3`,
+    surahFallbackUrl: (n) => `https://cdn.islamic.network/quran/audio-surah/128/ar.minshawimujawwad/${n}.mp3`,
+    ayahUrl: (id) => `https://cdn.islamic.network/quran/audio/64/ar.minshawimujawwad/${id}.mp3`,
+  },
+  {
+    id: 'ghamdi',
+    nameUr: 'سعد الغامدي',
+    nameEn: 'Saad Al-Ghamdi',
+    styleUr: 'مرتل',
+    surahUrl: (p) => `https://server7.mp3quran.net/s_gmd/${p}.mp3`,
+    surahFallbackUrl: (n) => `https://cdn.islamic.network/quran/audio-surah/128/ar.saoodshuraym/${n}.mp3`,
+    ayahUrl: (id) => `https://cdn.islamic.network/quran/audio/128/ar.alafasy/${id}.mp3`,
+  },
+  {
+    id: 'shatri',
+    nameUr: 'ابو بکر الشاطری',
+    nameEn: 'Abu Bakr Al-Shatri',
+    styleUr: 'مرتل',
+    surahUrl: (p) => `https://server11.mp3quran.net/shatri/${p}.mp3`,
+    surahFallbackUrl: (n) => `https://cdn.islamic.network/quran/audio-surah/128/ar.shaatree/${n}.mp3`,
+    ayahUrl: (id) => `https://cdn.islamic.network/quran/audio/128/ar.shaatree/${id}.mp3`,
+  },
+  {
+    id: 'ajmy',
+    nameUr: 'احمد بن علی العجمی',
+    nameEn: 'Ahmad Al-Ajmy',
+    styleUr: 'مرتل',
+    surahUrl: (p) => `https://server10.mp3quran.net/ajm/${p}.mp3`,
+    surahFallbackUrl: (n) => `https://cdn.islamic.network/quran/audio-surah/128/ar.ahmedajamy/${n}.mp3`,
+    ayahUrl: (id) => `https://cdn.islamic.network/quran/audio/128/ar.ahmedajamy/${id}.mp3`,
+  },
+  {
+    id: 'hudhaify',
+    nameUr: 'علی الحذیفی',
+    nameEn: 'Ali Al-Hudhaify',
+    styleUr: 'مسجد نبوی',
+    surahUrl: (p) => `https://server9.mp3quran.net/hthfi/${p}.mp3`,
+    surahFallbackUrl: (n) => `https://cdn.islamic.network/quran/audio-surah/128/ar.hudhaify/${n}.mp3`,
+    ayahUrl: (id) => `https://cdn.islamic.network/quran/audio/128/ar.hudhaify/${id}.mp3`,
+  },
+  {
+    id: 'ayyoub',
+    nameUr: 'محمد ایوب',
+    nameEn: 'Muhammad Ayyoub',
+    styleUr: 'مسجد نبوی',
+    surahUrl: (p) => `https://server8.mp3quran.net/ayyub/${p}.mp3`,
+    surahFallbackUrl: (n) => `https://cdn.islamic.network/quran/audio-surah/128/ar.muhammadayyoub/${n}.mp3`,
+    ayahUrl: (id) => `https://cdn.islamic.network/quran/audio/128/ar.muhammadayyoub/${id}.mp3`,
+  },
+  {
+    id: 'hanirifai',
+    nameUr: 'ہانی الرفاعی',
+    nameEn: 'Hani Ar-Rifai',
+    styleUr: 'مرتل',
+    surahUrl: (p) => `https://server8.mp3quran.net/hani/${p}.mp3`,
+    surahFallbackUrl: (n) => `https://cdn.islamic.network/quran/audio-surah/128/ar.hanirifai/${n}.mp3`,
+    ayahUrl: (id) => `https://cdn.islamic.network/quran/audio/128/ar.hanirifai/${id}.mp3`,
+  },
 ];
 
-export const WALLPAPERS: Record<WallpaperTheme, { labelUr: string; subtitleUr: string; bgImage?: string; bgClass: string }> = {
+export const WALLPAPERS: Record<
+  Exclude<WallpaperTheme, 'custom'>,
+  { labelUr: string; subtitleUr: string; bgImage?: string; bgClass: string }
+> = {
+  sapphire: {
+    labelUr: 'نیلگوں گہرائی',
+    subtitleUr: 'شفاف پانی کی شعاعیں',
+    bgImage: './assets/wallpaper-sapphire-depths.jpg',
+    bgClass: 'wp-ocean',
+  },
   ocean: {
     labelUr: 'نیلا سمندر',
-    subtitleUr: 'گہری آسمانی و آبی لہریں',
+    subtitleUr: 'آبی لہروں کی روشنی',
     bgImage: './assets/wallpaper-dark-ocean.jpg',
     bgClass: 'wp-ocean',
+  },
+  marble: {
+    labelUr: 'سیاہ سنگِ مرمر',
+    subtitleUr: 'نیلی و سنہری رگیں',
+    bgImage: './assets/wallpaper-dark-marble.jpg',
+    bgClass: 'wp-obsidian',
+  },
+  mosque: {
+    labelUr: 'شبِ مسجد',
+    subtitleUr: 'چاندنی اور خاموش فضا',
+    bgImage: './assets/wallpaper-midnight-mosque.jpg',
+    bgClass: 'wp-ocean',
+  },
+  desert: {
+    labelUr: 'ستاروں بھرا صحرا',
+    subtitleUr: 'کہکشاں اور ریت کے ٹیلے',
+    bgImage: './assets/wallpaper-starry-desert.jpg',
+    bgClass: 'wp-obsidian',
   },
   emerald: {
     labelUr: 'زمرد شب',
@@ -87,20 +209,21 @@ export const WALLPAPERS: Record<WallpaperTheme, { labelUr: string; subtitleUr: s
     bgClass: 'wp-emerald',
   },
   obsidian: {
-    labelUr: 'تاریک شب',
-    subtitleUr: 'سادہ بیٹری سیونگ ڈارک',
+    labelUr: 'سادہ ڈارک',
+    subtitleUr: 'بیٹری سیونگ تاریک',
     bgClass: 'wp-obsidian',
   },
 };
 
 export const DEFAULT_SETTINGS: AppSettings = {
-  arabicFontSize: 30,
-  urduFontSize: 22,
+  arabicFontSize: 22,
+  urduFontSize: 16,
+  lineHeightScale: 2.0,
   displayMode: 'both',
-  wallpaper: 'ocean',
-  glassLevel: 55,
+  wallpaper: 'sapphire',
+  customWallpaper: null,
+  glassLevel: 68,
   qariId: 'alafasy',
-  audioMode: 'surah',
   playbackRate: 1,
   autoScrollAudio: true,
   showMarkers: true,
@@ -144,35 +267,20 @@ export function getQariById(id: string): Qari {
   return QARIS.find((q) => q.id === id) ?? QARIS[0];
 }
 
-/**
- * Normalizes Arabic & Urdu text for diacritic-insensitive, alef/ya/ha tolerant search.
- */
 export function normalizeForSearch(input: string): string {
   return input
     .toLowerCase()
-    // Strip Arabic diacritics & Quranic annotation marks
     .replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, '')
-    // Normalize Alef variants
     .replace(/[أإآٱٲٳ]/g, 'ا')
-    // Normalize Ya / Alif Maqsura / Farsi Yeh
     .replace(/[ىيئېۍێ]/g, 'ی')
-    // Normalize Kaf
     .replace(/[ك]/g, 'ک')
-    // Normalize Ta Marbuta & Heh variants
     .replace(/[ةۃھہهۀ]/g, 'ہ')
-    // Normalize Waw Hamza
     .replace(/[ؤ]/g, 'و')
-    // Clean punctuation
     .replace(/[.,;:!?()[\]{}"'«»﴿﴾،؛۔\-_]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
 }
 
-/**
- * Maps our Indo-Pak DB Surah/Ayah to Islamic Network / Tanzil global ayah id.
- * Surahs 2..114 match 1:1 with globalId (8..6236).
- * For Surah 1 (Indo-Pak DB omits Bismillah as ayah 1), ayahs 1..6 map to Tanzil 2..7.
- */
 export function toTanzilAudioAyahId(surah: number, ayah: number, dbGlobalId: number): number {
   if (surah === 1) {
     return Math.min(7, ayah + 1);

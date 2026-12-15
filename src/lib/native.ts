@@ -4,6 +4,16 @@ import { Haptics, ImpactStyle } from '@capacitor/haptics';
 import { Share } from '@capacitor/share';
 import { StatusBar, Style } from '@capacitor/status-bar';
 
+declare global {
+  interface Window {
+    MaqsoodAudioBridge?: {
+      updateState: (title: string, subtitle: string, isPlaying: boolean) => void;
+      stop: () => void;
+    };
+    __maqsoodMediaAction?: (action: 'toggle' | 'next' | 'prev' | 'stop') => void;
+  }
+}
+
 export const isNativeAndroid = (): boolean =>
   Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android';
 
@@ -14,7 +24,27 @@ export async function configureNativeChrome(): Promise<void> {
     await StatusBar.setStyle({ style: Style.Dark });
     await StatusBar.setBackgroundColor({ color: '#00000000' });
   } catch {
-    // ignore on unsupported environments
+    // ignore
+  }
+}
+
+export function syncNativeAudioNotification(
+  title: string,
+  subtitle: string,
+  isPlaying: boolean,
+): void {
+  try {
+    window.MaqsoodAudioBridge?.updateState(title, subtitle, isPlaying);
+  } catch {
+    // ignore on web
+  }
+}
+
+export function stopNativeAudioNotification(): void {
+  try {
+    window.MaqsoodAudioBridge?.stop();
+  } catch {
+    // ignore
   }
 }
 
@@ -41,7 +71,6 @@ export async function shareText(title: string, text: string): Promise<boolean> {
       return true;
     }
   } catch (err: unknown) {
-    // user cancelled share sheet
     if (err instanceof Error && err.name === 'AbortError') return false;
   }
   try {

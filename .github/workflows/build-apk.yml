@@ -91,26 +91,26 @@ jobs:
         run: |
           APK_SRC="android/app/build/outputs/apk/release/app-release.apk"
           test -f "$APK_SRC"
-          cp "$APK_SRC" "Maqsood-ul-Quran-v1.0.0.apk"
-          ls -lh "Maqsood-ul-Quran-v1.0.0.apk"
+          cp "$APK_SRC" "Maqsood-ul-Quran-v2.0.0.apk"
+          ls -lh "Maqsood-ul-Quran-v2.0.0.apk"
           BUILD_TOOLS_DIR="$(ls -d "$ANDROID_HOME/build-tools/"* | sort -V | tail -n 1)"
-          "$BUILD_TOOLS_DIR/apksigner" verify --print-certs "Maqsood-ul-Quran-v1.0.0.apk"
+          "$BUILD_TOOLS_DIR/apksigner" verify --print-certs "Maqsood-ul-Quran-v2.0.0.apk"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Maqsood-ul-Quran-APK
-          path: Maqsood-ul-Quran-v1.0.0.apk
+          name: Maqsood-ul-Quran-v2.0.0-APK
+          path: Maqsood-ul-Quran-v2.0.0.apk
           retention-days: 90
 
       - name: Publish ready-to-install APK Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          TAG="maqsood-ul-quran-v1.0.0"
+          TAG="maqsood-ul-quran-v2.0.0"
           gh release delete "$TAG" --yes --cleanup-tag || true
-          gh release create "$TAG" "Maqsood-ul-Quran-v1.0.0.apk" \
+          gh release create "$TAG" "Maqsood-ul-Quran-v2.0.0.apk" \
             --target "${{ github.sha }}" \
-            --title "Maqsood ul Quran v1.0.0 (Android APK)" \
-            --notes "Ready-to-install signed Android APK for **Maqsood ul Quran** (مقصود القرآن) — includes complete offline DB (114 surahs, 6,236 ayahs, 30 paras, 14 sajdahs, 68 corrections), Al Qalam Quran Majeed font, Jameel Noori Nastaleeq font, dark ocean glassmorphic UI, 6 Qaris Tilawat player, bookmarks, notes, and offline search." \
+            --title "Maqsood ul Quran v2.0.0 (Android APK)" \
+            --notes "Ready-to-install signed Android APK v2.0.0 for **Maqsood ul Quran** (مقصود القرآن) — sharp architectural glass UI, single-screen home layout with zero captions/header, live Arabic+Urdu ayah-by-ayah synced player, 16 copyright-free Qaris (default Mishary Alafasy), full surah / single ayah / custom range playback, custom sleep timer, Dynamic Island & true Android background media service, horizontal 2-line Surah names, 7 realistic dark wallpapers + custom wallpaper upload, smaller adjustable reader font + A-/A+ + Zen focus mode, long-tap ayah menu, and Urdu calligraphy app icon." \
             --latest

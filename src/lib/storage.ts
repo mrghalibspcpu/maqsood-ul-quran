@@ -2,7 +2,7 @@ import type { AppSettings, AyahNote, Bookmark, LastRead, ReadingStats } from '..
 import { DEFAULT_SETTINGS } from './constants';
 
 const KEYS = {
-  settings: 'muq_settings_v1',
+  settings: 'muq_settings_v2',
   favorites: 'muq_favorites_v1',
   bookmarks: 'muq_bookmarks_v1',
   notes: 'muq_notes_v1',

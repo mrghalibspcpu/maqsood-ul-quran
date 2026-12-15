@@ -20,6 +20,7 @@ import {
 } from './lib/storage';
 import { useAudioPlayer } from './hooks/useAudioPlayer';
 import { BookmarksModal } from './components/BookmarksModal';
+import { DynamicIsland } from './components/DynamicIsland';
 import { HomeView } from './components/HomeView';
 import { IndexModal } from './components/IndexModal';
 import { ReaderView } from './components/ReaderView';
@@ -75,7 +76,6 @@ export const App: React.FC = () => {
     onNotify: notify,
   });
 
-  // Boot app metadata + native chrome
   useEffect(() => {
     void configureNativeChrome();
     loadMetaBundle()
@@ -90,7 +90,6 @@ export const App: React.FC = () => {
       });
   }, []);
 
-  // Android hardware back button handling
   useEffect(() => {
     return registerBackButton(() => {
       if (activeModal) {
@@ -254,39 +253,51 @@ export const App: React.FC = () => {
     setStats(loadStats());
   }, []);
 
-  const wp = WALLPAPERS[settings.wallpaper] ?? WALLPAPERS.ocean;
-  // Map glassLevel (20..95) to transparent card opacity (0.10..0.46)
-  const glassOpacity = 0.08 + ((100 - settings.glassLevel) / 100) * 0.42;
+  const isCustomWp = settings.wallpaper === 'custom' && Boolean(settings.customWallpaper);
+  const wp = isCustomWp ? null : WALLPAPERS[settings.wallpaper === 'custom' ? 'sapphire' : settings.wallpaper] ?? WALLPAPERS.sapphire;
+  const wpStyle = isCustomWp
+    ? { backgroundImage: `url(${settings.customWallpaper})` }
+    : wp?.bgImage
+      ? { backgroundImage: `url(${wp.bgImage})` }
+      : undefined;
+
+  const glassOpacity = 0.06 + ((100 - settings.glassLevel) / 100) * 0.44;
+  const activeSurah = surahs.find((s) => s.n === audio.surahNumber);
+
+  const hasIsland = Boolean((readerTarget || activeModal) && (audio.isPlaying || audio.hasStarted));
 
   return (
     <div
-      className={`app-viewport ${wp.bgClass} ${settings.warmTint ? 'warm-tint-on' : ''}`}
+      className={`app-viewport ${wp?.bgClass ?? 'wp-obsidian'} ${settings.warmTint ? 'warm-tint-on' : ''} ${hasIsland ? 'has-island' : ''}`}
       style={
         {
           '--glass-alpha': glassOpacity.toFixed(2),
-          '--glass-alpha-soft': (glassOpacity * 0.72).toFixed(2),
+          '--glass-alpha-soft': (glassOpacity * 0.68).toFixed(2),
         } as React.CSSProperties
       }
     >
-      {/* Fixed Dark Wallpaper Backdrop */}
-      <div
-        className={`app-wallpaper ${wp.bgClass}`}
-        style={wp.bgImage ? { backgroundImage: `url(${wp.bgImage})` } : undefined}
-        aria-hidden="true"
-      />
+      <div className={`app-wallpaper ${wp?.bgClass ?? 'wp-obsidian'}`} style={wpStyle} aria-hidden="true" />
       <div className="app-ambient-overlay" aria-hidden="true" />
       {settings.warmTint && <div className="warm-eye-overlay" aria-hidden="true" />}
 
-      {/* Mobile Frame (full-bleed on phones, centered sleek showcase on wide desktop) */}
       <div className="app-frame">
+        {/* Dynamic Island floating live audio capsule (shows across Reader & Modals!) */}
+        <DynamicIsland
+          audio={audio}
+          surah={activeSurah}
+          qariId={settings.qariId}
+          visible={Boolean(readerTarget || activeModal)}
+          onOpenReader={openSurah}
+        />
+
         {bootError ? (
           <div className="splash-screen">
-            <img src="./assets/app-icon.png" alt="Maqsood ul Quran" className="splash-icon" />
+            <img src="./assets/app-icon.png" alt="مقصود القرآن" className="splash-icon" />
             <p className="ur-text error-text">{bootError}</p>
           </div>
         ) : !ready ? (
           <div className="splash-screen">
-            <img src="./assets/app-icon.png" alt="Maqsood ul Quran" className="splash-icon" />
+            <img src="./assets/app-icon.png" alt="مقصود القرآن" className="splash-icon" />
             <h1 className="ar-text splash-title">مقصود القرآن</h1>
             <p className="ur-text splash-sub">بلا تفریقِ مسلک • مکمل و مصحح ترجمہ</p>
           </div>
@@ -335,7 +346,6 @@ export const App: React.FC = () => {
           />
         )}
 
-        {/* Modals */}
         {activeModal === 'search' && (
           <SearchModal
             surahs={surahs}
@@ -388,9 +398,8 @@ export const App: React.FC = () => {
           />
         )}
 
-        {/* Toast feedback pill */}
         {toast && (
-          <div className="toast-pill ur-text" role="status" aria-live="polite">
+          <div className="toast-pill sharp-box ur-text" role="status" aria-live="polite">
             {toast}
           </div>
         )}

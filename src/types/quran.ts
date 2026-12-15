@@ -148,18 +148,27 @@ export interface LastRead {
 }
 
 export type DisplayMode = 'both' | 'arabic' | 'urdu' | 'mushaf';
-export type WallpaperTheme = 'ocean' | 'emerald' | 'obsidian';
+export type WallpaperTheme =
+  | 'sapphire'
+  | 'ocean'
+  | 'mosque'
+  | 'marble'
+  | 'desert'
+  | 'emerald'
+  | 'obsidian'
+  | 'custom';
 export type RepeatMode = 'off' | 'surah' | 'ayah';
-export type AudioMode = 'surah' | 'ayah';
+export type PlayScope = 'surah' | 'ayah' | 'range';
 
 export interface AppSettings {
   arabicFontSize: number;
   urduFontSize: number;
+  lineHeightScale: number; // 1.6..2.6
   displayMode: DisplayMode;
   wallpaper: WallpaperTheme;
+  customWallpaper: string | null;
   glassLevel: number; // 0..100
   qariId: string;
-  audioMode: AudioMode;
   playbackRate: number;
   autoScrollAudio: boolean;
   showMarkers: boolean;
@@ -180,11 +189,8 @@ export interface Qari {
   nameUr: string;
   nameEn: string;
   styleUr: string;
-  // mp3quran.net server path for 001.mp3..114.mp3
   surahUrl: (paddedSurah: string) => string;
-  // Secondary fallback full-surah URL
   surahFallbackUrl: (surahNumber: number) => string;
-  // Ayah-by-ayah URL via Islamic Network CDN
   ayahUrl: (globalId: number) => string;
 }
 
