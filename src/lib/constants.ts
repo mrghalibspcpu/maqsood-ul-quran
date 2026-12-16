@@ -168,8 +168,8 @@ export const QARIS: Qari[] = [
   },
 ];
 
-export const APP_VERSION = '2.0.2';
-export const APP_VERSION_CODE = 4;
+export const APP_VERSION = '2.0.3';
+export const APP_VERSION_CODE = 5;
 export const GITHUB_REPO = 'mrghalibspcpu/maqsood-ul-quran';
 
 /** 6 default Surahs filling Row 5 so the Favorites row is never empty. */
@@ -355,50 +355,6 @@ export function normalizeForSearch(input: string): string {
 }
 
 export const SEARCH_TERM_ALIASES: Record<string, string[]> = {
-  namaz: ['نماز', 'صلو'],
-  salah: ['نماز', 'صلو'],
-  salat: ['نماز', 'صلو'],
-  roza: ['روزہ', 'صوم', 'صیام'],
-  zakat: ['زکو'],
-  hajj: ['حج'],
-  sabr: ['صبر'],
-  shukr: ['شکر'],
-  shukar: ['شکر'],
-  jannat: ['جنت', 'باغات'],
-  jahannam: ['جہنم', 'دوزخ'],
-  dua: ['دعا', 'پکار'],
-  tawbah: ['توبہ'],
-  taubah: ['توبہ'],
-  toba: ['توبہ'],
-  rizq: ['رزق', 'روزی'],
-  rehman: ['رحمن'],
-  rahman: ['رحمن'],
-  rahim: ['رحیم'],
-  rehm: ['رحم'],
-  rehmat: ['رحمت'],
-  allah: ['اللہ'],
-  iman: ['ایمان'],
-  taqwa: ['تقوی'],
-  shirk: ['شرک'],
-  maut: ['موت'],
-  qiyamat: ['قیامت'],
-  walidain: ['والدین', 'مان باپ'],
-  parents: ['والدین', 'مان باپ'],
-  maghfirat: ['مغفرت', 'بخشش'],
-  maafi: ['معاف', 'بخشش', 'مغفرت'],
-  quran: ['قران'],
-  rasool: ['رسول'],
-  nabi: ['نبی'],
-  shaitan: ['شیطان'],
-  gunah: ['گناہ'],
-  angel: ['فرشت'],
-  farishtay: ['فرشت'],
-  musa: ['موسی'],
-  isa: ['عیسی'],
-  ibrahim: ['ابراہیم'],
-  yusuf: ['یوسف'],
-  nooh: ['نوح'],
-  muhammad: ['محمد'],
   مان: ['مان', 'والدہ', 'والدین'],
   باپ: ['باپ', 'والد', 'والدین'],
   والدین: ['والدین', 'مان'],
@@ -416,12 +372,12 @@ export const FAMOUS_SEARCH_SHORTCUTS: Array<{
   ayah: number;
   labelUr: string;
 }> = [
-  { terms: ['ایت الکرسی', 'ayatul kursi', 'ayat ul kursi', 'kursi'], surah: 2, ayah: 255, labelUr: 'آیت الکرسی' },
-  { terms: ['ایت نور', 'ayat noor', 'noor'], surah: 24, ayah: 35, labelUr: 'آیت نور' },
-  { terms: ['دعای یونس', 'دعا یونس', 'dua yunus', 'la ilaha illa anta'], surah: 21, ayah: 87, labelUr: 'دعائے یونسؑ' },
-  { terms: ['ربنا اتنا', 'rabbana atina'], surah: 2, ayah: 201, labelUr: 'دعائے ربنا آتنا' },
-  { terms: ['اخری ایات بقرہ', 'last two ayahs baqarah', 'amanar rasool'], surah: 2, ayah: 285, labelUr: 'آخری آیات البقرہ' },
-  { terms: ['فبای الاء', 'fabiayyi'], surah: 55, ayah: 13, labelUr: 'فَبِأَيِّ آلَاءِ رَبِّكُمَا' },
+  { terms: ['ایت الکرسی'], surah: 2, ayah: 255, labelUr: 'آیت الکرسی' },
+  { terms: ['ایت نور'], surah: 24, ayah: 35, labelUr: 'آیت نور' },
+  { terms: ['دعای یونس', 'دعا یونس'], surah: 21, ayah: 87, labelUr: 'دعائے یونسؑ' },
+  { terms: ['ربنا اتنا'], surah: 2, ayah: 201, labelUr: 'دعائے ربنا آتنا' },
+  { terms: ['اخری ایات بقرہ'], surah: 2, ayah: 285, labelUr: 'آخری آیات البقرہ' },
+  { terms: ['فبای الاء'], surah: 55, ayah: 13, labelUr: 'فَبِأَيِّ آلَاءِ رَبِّكُمَا' },
 ];
 
 export function expandTokenVariants(token: string): string[] {

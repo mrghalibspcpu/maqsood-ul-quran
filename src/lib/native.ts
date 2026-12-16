@@ -132,3 +132,13 @@ export function registerBackButton(handler: () => boolean): () => void {
     subPromise.then((h) => h.remove()).catch(() => {});
   };
 }
+
+export function exitNativeApp(): void {
+  try {
+    if (Capacitor.isNativePlatform()) {
+      CapApp.exitApp();
+    }
+  } catch {
+    // ignore on web
+  }
+}

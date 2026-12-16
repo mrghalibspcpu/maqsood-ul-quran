@@ -21,6 +21,7 @@ export interface AudioPlayerState {
   rangeStart: number;
   rangeEnd: number;
   isPlaying: boolean;
+  isRecitingSession: boolean; // stays true continuously across ayah transitions during full Surah/range recitation
   isLoading: boolean;
   isCachedSource: boolean;
   hasStarted: boolean;
@@ -61,6 +62,8 @@ export function useAudioPlayer({
   const sleepTimerRef = useRef<number | null>(null);
   const sleepEndAtRef = useRef<number | null>(null);
   const usingFullSurahFileRef = useRef(false);
+  const transitioningRef = useRef(false);
+  const preloadMapRef = useRef<Map<string, HTMLAudioElement>>(new Map());
 
   const [surahNumber, setSurahNumber] = useState(1);
   const [ayahNumber, setAyahNumber] = useState(1);
@@ -69,6 +72,7 @@ export function useAudioPlayer({
   const [rangeStart, setRangeStart] = useState(1);
   const [rangeEnd, setRangeEnd] = useState(7);
   const [isPlaying, setIsPlaying] = useState(false);
+  const [isRecitingSession, setIsRecitingSession] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isCachedSource, setIsCachedSource] = useState(false);
   const [hasStarted, setHasStarted] = useState(false);
@@ -111,6 +115,86 @@ export function useAudioPlayer({
       blobUrlRef.current = null;
     }
   };
+
+  const clearPreloads = useCallback(() => {
+    preloadMapRef.current.forEach((el) => {
+      try {
+        el.src = '';
+        el.load();
+      } catch {
+        // ignore
+      }
+    });
+    preloadMapRef.current.clear();
+  }, []);
+
+  /**
+   * Preloads the next 3 upcoming ayahs in the background while the current ayah plays,
+   * keeping bytes hot in WebView/browser cache for seamless gap-free transitions.
+   */
+  const preloadUpcomingAyahs = useCallback(
+    async (sNum: number, currentAyahNum: number, listOverride?: Ayah[]) => {
+      const { playScope: sc, rangeEnd: re, qariId: qid } = stateRef.current;
+      if (sc === 'ayah') return;
+      const qari = getQariById(qid);
+      const list = listOverride && listOverride.length > 0 ? listOverride : stateRef.current.surahAyahs;
+      const idx = list.findIndex((a) => a.a === currentAyahNum);
+      if (idx < 0) return;
+
+      const wantedUrls: string[] = [];
+      for (let offset = 1; offset <= 3; offset++) {
+        const nextAyahObj = list[idx + offset];
+        if (!nextAyahObj) break;
+        if (sc === 'range' && nextAyahObj.a > re) break;
+        const tid = toTanzilAudioAyahId(sNum, nextAyahObj.a, nextAyahObj.id);
+        wantedUrls.push(qari.ayahUrl(tid));
+      }
+
+      // Near the end of a Surah in full-surah mode, preload the first ayahs of the next Surah too
+      if (sc === 'surah' && wantedUrls.length < 3 && sNum < 114) {
+        const remaining = 3 - wantedUrls.length;
+        try {
+          const nextSurahData = await loadSurahData(sNum + 1);
+          for (let i = 0; i < remaining && i < nextSurahData.ayahs.length; i++) {
+            const na = nextSurahData.ayahs[i];
+            const tid = toTanzilAudioAyahId(sNum + 1, na.a, na.id);
+            wantedUrls.push(qari.ayahUrl(tid));
+          }
+        } catch {
+          // ignore
+        }
+      }
+
+      // Abort/evict preloads that are no longer needed (keep memory tiny)
+      const map = preloadMapRef.current;
+      for (const [url, el] of Array.from(map.entries())) {
+        if (!wantedUrls.includes(url)) {
+          try {
+            el.src = '';
+            el.load();
+          } catch {
+            // ignore
+          }
+          map.delete(url);
+        }
+      }
+
+      // Start background loading for any missing upcoming URLs
+      for (const url of wantedUrls) {
+        if (map.has(url)) continue;
+        try {
+          const pre = new Audio();
+          pre.preload = 'auto';
+          pre.src = url;
+          pre.load();
+          map.set(url, pre);
+        } catch {
+          // ignore
+        }
+      }
+    },
+    [],
+  );
 
   const ensureAudio = useCallback(() => {
     if (!audioRef.current) {
@@ -172,7 +256,7 @@ export function useAudioPlayer({
 
   // Core single-ayah streamer (used by 'surah', 'ayah', and 'range' scopes for exact live Arabic+Urdu sync!)
   const playSyncedAyah = useCallback(
-    async (sNum: number, ayahObj: Ayah, autoStart = true) => {
+    async (sNum: number, ayahObj: Ayah, autoStart = true, listOverride?: Ayah[]) => {
       const audio = ensureAudio();
       const qari = getQariById(stateRef.current.qariId);
       revokeBlob();
@@ -186,11 +270,21 @@ export function useAudioPlayer({
       setDuration(0);
 
       const tanzilId = toTanzilAudioAyahId(sNum, ayahObj.a, ayahObj.id);
-      audio.src = qari.ayahUrl(tanzilId);
+      const targetUrl = qari.ayahUrl(tanzilId);
+
+      // Keep continuous session flag true across src swap so Home blur never flickers!
+      if (autoStart) {
+        transitioningRef.current = true;
+        setIsRecitingSession(true);
+      }
+
+      audio.src = targetUrl;
       audio.playbackRate = stateRef.current.playbackRate;
 
       if (!autoStart) {
+        transitioningRef.current = false;
         setIsPlaying(false);
+        setIsRecitingSession(false);
         setIsLoading(false);
         return;
       }
@@ -201,8 +295,11 @@ export function useAudioPlayer({
 
       try {
         await audio.play();
+        transitioningRef.current = false;
         setIsPlaying(true);
         setIsLoading(false);
+        // Immediately preload next 3 upcoming ayahs in background!
+        void preloadUpcomingAyahs(sNum, ayahObj.a, listOverride);
       } catch {
         // Fallback to full Surah mp3 if ayah stream fails (e.g., cached or alternate server)
         if (!fallbackAttemptedRef.current) {
@@ -219,6 +316,7 @@ export function useAudioPlayer({
           }
           try {
             await audio.play();
+            transitioningRef.current = false;
             setIsPlaying(true);
             setIsLoading(false);
             return;
@@ -226,13 +324,15 @@ export function useAudioPlayer({
             // final fallback
           }
         }
+        transitioningRef.current = false;
         setIsPlaying(false);
+        setIsRecitingSession(false);
         setIsLoading(false);
         setError('تلاوت لوڈ نہ ہو سکی — انٹرنیٹ چیک کریں');
         syncSystemControls(sNum, ayahObj.a, false);
       }
     },
-    [ensureAudio, syncSystemControls],
+    [ensureAudio, preloadUpcomingAyahs, syncSystemControls],
   );
 
   const selectSurah = useCallback(
@@ -250,7 +350,10 @@ export function useAudioPlayer({
 
       if (!autoStart) {
         audioRef.current?.pause();
+        clearPreloads();
+        transitioningRef.current = false;
         setIsPlaying(false);
+        setIsRecitingSession(false);
         setIsLoading(false);
         setCurrentTime(0);
         setDuration(0);
@@ -265,28 +368,32 @@ export function useAudioPlayer({
         revokeBlob();
         blobUrlRef.current = cachedUrl;
         usingFullSurahFileRef.current = true;
+        transitioningRef.current = true;
         setIsCachedSource(true);
         setHasStarted(true);
+        setIsRecitingSession(true);
         setIsLoading(true);
         audio.src = cachedUrl;
         audio.playbackRate = stateRef.current.playbackRate;
         syncSystemControls(sNum, targetNum, true);
         try {
           await audio.play();
+          transitioningRef.current = false;
           setIsPlaying(true);
           setIsLoading(false);
           return;
         } catch {
+          transitioningRef.current = false;
           revokeBlob();
         }
       }
 
       const targetObj = ayahs.find((a) => a.a === targetNum) ?? ayahs[0];
       if (targetObj) {
-        await playSyncedAyah(sNum, targetObj, true);
+        await playSyncedAyah(sNum, targetObj, true, ayahs);
       }
     },
-    [ensureAudio, playSyncedAyah, syncSystemControls],
+    [clearPreloads, ensureAudio, playSyncedAyah, syncSystemControls],
   );
 
   const playSurah = useCallback(
@@ -322,7 +429,7 @@ export function useAudioPlayer({
       setRangeStart(s);
       setRangeEnd(e);
       const target = ayahs.find((x) => x.a === s) ?? ayahs[0];
-      if (target) await playSyncedAyah(sNum, target, true);
+      if (target) await playSyncedAyah(sNum, target, true, ayahs);
     },
     [playSyncedAyah],
   );
@@ -360,40 +467,49 @@ export function useAudioPlayer({
     }
 
     if (isPlaying) {
+      transitioningRef.current = false;
       audio.pause();
       setIsPlaying(false);
+      setIsRecitingSession(false);
       syncSystemControls(stateRef.current.surahNumber, stateRef.current.ayahNumber, false);
     } else {
       setError(null);
       setIsLoading(true);
+      setIsRecitingSession(true);
       try {
         await audio.play();
         setIsPlaying(true);
         setHasStarted(true);
         syncSystemControls(stateRef.current.surahNumber, stateRef.current.ayahNumber, true);
+        void preloadUpcomingAyahs(stateRef.current.surahNumber, stateRef.current.ayahNumber);
       } catch {
         const list = stateRef.current.surahAyahs;
         const target = list.find((a) => a.a === stateRef.current.ayahNumber) ?? list[0];
-        if (target) await playSyncedAyah(stateRef.current.surahNumber, target, true);
+        if (target) await playSyncedAyah(stateRef.current.surahNumber, target, true, list);
       } finally {
         setIsLoading(false);
       }
     }
-  }, [ensureAudio, isPlaying, playSyncedAyah, selectSurah, syncSystemControls]);
+  }, [ensureAudio, isPlaying, playSyncedAyah, preloadUpcomingAyahs, selectSurah, syncSystemControls]);
 
   const pause = useCallback(() => {
+    transitioningRef.current = false;
     audioRef.current?.pause();
     setIsPlaying(false);
+    setIsRecitingSession(false);
     syncSystemControls(stateRef.current.surahNumber, stateRef.current.ayahNumber, false);
   }, [syncSystemControls]);
 
   const stopAll = useCallback(() => {
+    transitioningRef.current = false;
     audioRef.current?.pause();
+    clearPreloads();
     setIsPlaying(false);
+    setIsRecitingSession(false);
     setHasStarted(false);
     setCurrentTime(0);
     stopNativeAudioNotification();
-  }, []);
+  }, [clearPreloads]);
 
   const seek = useCallback((time: number) => {
     const audio = audioRef.current;
@@ -466,8 +582,10 @@ export function useAudioPlayer({
         if (!sleepEndAtRef.current) return;
         const leftSec = Math.max(0, Math.ceil((sleepEndAtRef.current - Date.now()) / 1000));
         if (leftSec <= 0) {
+          transitioningRef.current = false;
           audioRef.current?.pause();
           setIsPlaying(false);
+          setIsRecitingSession(false);
           setSleepSecondsLeft(null);
           sleepEndAtRef.current = null;
           if (sleepTimerRef.current) {
@@ -500,12 +618,13 @@ export function useAudioPlayer({
   useEffect(() => {
     if (prevQariRef.current !== qariId) {
       prevQariRef.current = qariId;
-      if (isPlaying) {
+      clearPreloads();
+      if (isPlaying || isRecitingSession) {
         const target = stateRef.current.surahAyahs.find((a) => a.a === stateRef.current.ayahNumber);
         if (target) void playSyncedAyah(stateRef.current.surahNumber, target, true);
       }
     }
-  }, [isPlaying, playSyncedAyah, qariId]);
+  }, [clearPreloads, isPlaying, isRecitingSession, playSyncedAyah, qariId]);
 
   // Native Android notification action bridge
   useEffect(() => {
@@ -530,9 +649,13 @@ export function useAudioPlayer({
     const onCanPlay = () => setIsLoading(false);
     const onPlay = () => {
       setIsPlaying(true);
+      setIsRecitingSession(true);
       setIsLoading(false);
     };
-    const onPause = () => setIsPlaying(false);
+    const onPause = () => {
+      if (transitioningRef.current) return;
+      setIsPlaying(false);
+    };
 
     const onError = () => {
       const { surahNumber: sn, ayahNumber: an, qariId: qid } = stateRef.current;
@@ -543,14 +666,18 @@ export function useAudioPlayer({
         usingFullSurahFileRef.current = true;
         audio.playbackRate = stateRef.current.playbackRate;
         audio.play().catch(() => {
+          transitioningRef.current = false;
           setIsPlaying(false);
+          setIsRecitingSession(false);
           setIsLoading(false);
           setError('تلاوت دستیاب نہیں — انٹرنیٹ چیک کریں');
           syncSystemControls(sn, an, false);
         });
         return;
       }
+      transitioningRef.current = false;
       setIsPlaying(false);
+      setIsRecitingSession(false);
       setIsLoading(false);
       setError('آڈیو لوڈ نہ ہو سکی — انٹرنیٹ کنکشن چیک کریں');
       syncSystemControls(sn, an, false);
@@ -571,8 +698,10 @@ export function useAudioPlayer({
       // Full-surah fallback mp3 ended
       if (usingFullSurahFileRef.current) {
         if (sl === 0) {
+          transitioningRef.current = false;
           setSleepSecondsLeft(null);
           setIsPlaying(false);
+          setIsRecitingSession(false);
           syncSystemControls(sn, an, false);
           return;
         }
@@ -582,9 +711,12 @@ export function useAudioPlayer({
           return;
         }
         if (sn < 114) {
+          transitioningRef.current = true;
           void selectSurah(sn + 1, true, 1);
         } else {
+          transitioningRef.current = false;
           setIsPlaying(false);
+          setIsRecitingSession(false);
           syncSystemControls(sn, an, false);
         }
         return;
@@ -598,7 +730,9 @@ export function useAudioPlayer({
           return;
         }
         if (sl === 0) setSleepSecondsLeft(null);
+        transitioningRef.current = false;
         setIsPlaying(false);
+        setIsRecitingSession(false);
         syncSystemControls(sn, an, false);
         return;
       }
@@ -608,14 +742,17 @@ export function useAudioPlayer({
         if (an < re && an < list.length) {
           const nextObj = list.find((a) => a.a === an + 1);
           if (nextObj) {
-            void playSyncedAyah(sn, nextObj, true);
+            transitioningRef.current = true;
+            void playSyncedAyah(sn, nextObj, true, list);
             return;
           }
         }
         // Finished range
         if (sl === 0) {
+          transitioningRef.current = false;
           setSleepSecondsLeft(null);
           setIsPlaying(false);
+          setIsRecitingSession(false);
           onNotify('منتخب آیات مکمل — سلیپ ٹائمر فعال');
           syncSystemControls(sn, an, false);
           return;
@@ -623,11 +760,14 @@ export function useAudioPlayer({
         if (rm === 'surah') {
           const startObj = list.find((a) => a.a === rs);
           if (startObj) {
-            void playSyncedAyah(sn, startObj, true);
+            transitioningRef.current = true;
+            void playSyncedAyah(sn, startObj, true, list);
             return;
           }
         }
+        transitioningRef.current = false;
         setIsPlaying(false);
+        setIsRecitingSession(false);
         syncSystemControls(sn, an, false);
         onNotify('منتخب آیات مکمل ہو گئیں');
         return;
@@ -636,28 +776,35 @@ export function useAudioPlayer({
       // Full surah ayah-by-ayah synced playback
       const idx = list.findIndex((a) => a.a === an);
       if (idx >= 0 && idx < list.length - 1) {
-        void playSyncedAyah(sn, list[idx + 1], true);
+        transitioningRef.current = true;
+        void playSyncedAyah(sn, list[idx + 1], true, list);
         return;
       }
 
       // Finished last ayah of Surah
       if (sl === 0) {
+        transitioningRef.current = false;
         setSleepSecondsLeft(null);
         setIsPlaying(false);
+        setIsRecitingSession(false);
         onNotify('سورۃ مکمل — سلیپ ٹائمر فعال');
         syncSystemControls(sn, an, false);
         return;
       }
       if (rm === 'surah') {
         if (list[0]) {
-          void playSyncedAyah(sn, list[0], true);
+          transitioningRef.current = true;
+          void playSyncedAyah(sn, list[0], true, list);
           return;
         }
       }
       if (sn < 114) {
+        transitioningRef.current = true;
         void selectSurah(sn + 1, true, 1);
       } else {
+        transitioningRef.current = false;
         setIsPlaying(false);
+        setIsRecitingSession(false);
         syncSystemControls(sn, an, false);
       }
     };
@@ -681,11 +828,12 @@ export function useAudioPlayer({
       audio.removeEventListener('error', onError);
       audio.removeEventListener('ended', onEnded);
       audio.pause();
+      clearPreloads();
       revokeBlob();
       stopNativeAudioNotification();
       if (sleepTimerRef.current) window.clearInterval(sleepTimerRef.current);
     };
-  }, [ensureAudio, onNotify, playSyncedAyah, selectSurah, syncSystemControls]);
+  }, [clearPreloads, ensureAudio, onNotify, playSyncedAyah, selectSurah, syncSystemControls]);
 
   // Browser MediaSession actions
   useEffect(() => {
@@ -709,6 +857,7 @@ export function useAudioPlayer({
     rangeStart,
     rangeEnd,
     isPlaying,
+    isRecitingSession,
     isLoading,
     isCachedSource,
     hasStarted,

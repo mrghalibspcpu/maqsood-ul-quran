@@ -125,26 +125,26 @@ jobs:
         run: |
           APK_SRC="android/app/build/outputs/apk/release/app-release.apk"
           test -f "$APK_SRC"
-          cp "$APK_SRC" "Maqsood-ul-Quran-v2.0.2.apk"
-          ls -lh "Maqsood-ul-Quran-v2.0.2.apk"
+          cp "$APK_SRC" "Maqsood-ul-Quran-v2.0.3.apk"
+          ls -lh "Maqsood-ul-Quran-v2.0.3.apk"
           BUILD_TOOLS_DIR="$(ls -d "$ANDROID_HOME/build-tools/"* | sort -V | tail -n 1)"
-          "$BUILD_TOOLS_DIR/apksigner" verify --print-certs "Maqsood-ul-Quran-v2.0.2.apk"
+          "$BUILD_TOOLS_DIR/apksigner" verify --print-certs "Maqsood-ul-Quran-v2.0.3.apk"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Maqsood-ul-Quran-v2.0.2-APK
-          path: Maqsood-ul-Quran-v2.0.2.apk
+          name: Maqsood-ul-Quran-v2.0.3-APK
+          path: Maqsood-ul-Quran-v2.0.3.apk
           retention-days: 90
 
       - name: Publish ready-to-install APK Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          TAG="maqsood-ul-quran-v2.0.2"
+          TAG="maqsood-ul-quran-v2.0.3"
           gh release delete "$TAG" --yes --cleanup-tag || true
-          gh release create "$TAG" "Maqsood-ul-Quran-v2.0.2.apk" \
+          gh release create "$TAG" "Maqsood-ul-Quran-v2.0.3.apk" \
             --target "${{ github.sha }}" \
-            --title "Maqsood ul Quran v2.0.2 (Android APK)" \
-            --notes "Ready-to-install signed Android APK v2.0.2 for **Maqsood ul Quran** (مقصود القرآن) — iOS Liquid Glass blurred wallpapers with auto theme-synced container colors (including custom gallery photos!), larger Surah names & numbering, clean matching glass listening container, smart Ayatul Kursi / lengthy ayah auto-scaling & expand modal, Go-to-Ayah shortcut next to Next Ayah, 2s auto-blur focus mode below player (tap to wake, 5s re-blur), 6 default favorites auto-replaced when pinning new Surahs, upgraded Search Studio with multi-word synonym/Roman Urdu/partial fallback, and Matan tap-to-play removed. Signed with the SAME persistent key as v2.0.1 for seamless in-app updating!" \
+            --title "Maqsood ul Quran v2.0.3 (Android APK)" \
+            --notes "Ready-to-install signed Android APK v2.0.3 for **Maqsood ul Quran** (مقصود القرآن) — 5-tier smart Arabic+Urdu ayah sizing in PlayerCard, crisp text stroke on Arabic matan & shadow on Urdu tarjuma, truly centered bottom audio controls, 3% Liquid Glass wallpaper blur, continuous auto-blur across full Surah playback, background preloading of 2–3 upcoming ayahs for gap-free recitation, default 'مکمل' (Arabic+Urdu) launch mode, redesigned SVG-ring Digital Tasbeeh, Android Back exit confirmation dialog, Search typing fix + full 6,236-ayah Urdu/Arabic scan with showing/total counts (Roman kept only for Surah names, مشہور آیات و دعائیں removed). Signed with persistent keystore for seamless in-place update!" \
             --latest

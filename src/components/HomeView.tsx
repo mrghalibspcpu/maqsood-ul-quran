@@ -64,10 +64,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
     }
   };
 
-  // Auto-blur lower home interface 2s after tilawat begins; clear immediately when paused/stopped
+  // Auto-blur lower home interface 2s after tilawat begins; stays CONTINUOUS across ayahs during full Surah!
   useEffect(() => {
     clearBlurTimer();
-    if (audio.isPlaying) {
+    if (audio.isRecitingSession) {
       blurTimerRef.current = window.setTimeout(() => {
         setLowerBlurred(true);
       }, 2000);
@@ -75,12 +75,12 @@ export const HomeView: React.FC<HomeViewProps> = ({
       setLowerBlurred(false);
     }
     return clearBlurTimer;
-  }, [audio.isPlaying]);
+  }, [audio.isRecitingSession]);
 
-  // Wake lower area on tap & re-blur after 5s of inactivity while still playing
+  // Wake lower area on tap & re-blur after 5s of inactivity while still reciting
   const scheduleReblur = () => {
     clearBlurTimer();
-    if (audio.isPlaying) {
+    if (audio.isRecitingSession) {
       blurTimerRef.current = window.setTimeout(() => {
         setLowerBlurred(true);
       }, 5000);
@@ -88,7 +88,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   };
 
   const handleLowerInteraction = () => {
-    if (!audio.isPlaying) return;
+    if (!audio.isRecitingSession) return;
     if (lowerBlurred) {
       setLowerBlurred(false);
     }

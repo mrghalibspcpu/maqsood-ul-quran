@@ -1,4 +1,4 @@
-import React, { useDeferredValue, useEffect, useMemo, useState } from 'react';
+import React, { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import {
   BookOpen,
   Clock,
@@ -10,7 +10,6 @@ import {
   X,
 } from 'lucide-react';
 import {
-  FAMOUS_AYAHS,
   FAMOUS_SEARCH_SHORTCUTS,
   expandTokenVariants,
   normalizeForSearch,
@@ -41,7 +40,6 @@ interface ScoredHit {
 }
 
 const QUICK_URDU_TOPICS = ['رحمت', 'صبر', 'نماز', 'جنت', 'توبہ', 'شکر', 'دعا', 'والدین', 'رزق', 'مغفرت'];
-const QUICK_ROMAN_TOPICS = ['namaz', 'sabr', 'jannat', 'dua', 'rizq', 'maghfirat', 'ayatul kursi'];
 
 function escapeRegex(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -81,6 +79,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
   onPlayResult,
   onClose,
 }) => {
+  const inputRef = useRef<HTMLInputElement | null>(null);
   const [query, setQuery] = useState('');
   const deferredQuery = useDeferredValue(query);
   const [tab, setTab] = useState<SearchTab>('all');
@@ -107,6 +106,14 @@ export const SearchModal: React.FC<SearchModalProps> = ({
     };
   }, []);
 
+  // Safe delayed focus so Android WebView always opens keyboard & accepts typing cleanly
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      inputRef.current?.focus();
+    }, 80);
+    return () => window.clearTimeout(t);
+  }, []);
+
   useEffect(() => {
     setLimit(60);
   }, [deferredQuery, tab, surahFilter, exactPhrase]);
@@ -121,13 +128,13 @@ export const SearchModal: React.FC<SearchModalProps> = ({
   const normQuery = useMemo(() => normalizeForSearch(trimmed), [trimmed]);
   const rawTokens = useMemo(() => tokenizeSearchQuery(trimmed), [trimmed]);
 
-  // Expand each typed word with Arabic/Urdu/Roman-Urdu synonym variants!
+  // Urdu/Arabic synonym variant expansion (NO Roman Urdu here — Roman is ONLY for Surah names!)
   const tokenGroups = useMemo(
     () => rawTokens.map((tk) => expandTokenVariants(tk)),
     [rawTokens],
   );
 
-  // Highlight terms include raw typed tokens + expanded synonyms
+  // Highlight terms include raw typed words + expanded Urdu/Arabic variants
   const highlightTerms = useMemo(() => {
     const set = new Set<string>();
     trimmed.split(/\s+/).forEach((w) => {
@@ -137,7 +144,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
     return Array.from(set);
   }, [tokenGroups, trimmed]);
 
-  // Direct Surah:Ayah reference jump (2:255, 56 10, 36-12)
+  // Direct Surah:Ayah reference jump (e.g. 2:255, 56 10, 36-12)
   const directRef = useMemo(() => {
     const m = trimmed.match(/^(\d{1,3})\s*[:\-/\s]\s*(\d{1,3})$/);
     if (!m) return null;
@@ -148,16 +155,15 @@ export const SearchModal: React.FC<SearchModalProps> = ({
     return { surah: s, ayah: a, meta };
   }, [surahMap, trimmed]);
 
-  // Famous Ayah alias shortcuts (Ayatul Kursi, Ayat Noor, Dua Yunus, etc.)
+  // Urdu-only famous phrase shortcut lookup (e.g. آیت الکرسی -> 2:255)
   const aliasShortcutHits = useMemo(() => {
-    if (!normQuery) return [];
-    const lower = trimmed.toLowerCase();
+    if (!normQuery || /^[a-z0-9\s]+$/i.test(trimmed)) return [];
     return FAMOUS_SEARCH_SHORTCUTS.filter((sc) =>
-      sc.terms.some((t) => t === lower || t === normQuery || (normQuery.length >= 4 && t.includes(normQuery))),
+      sc.terms.some((t) => t === normQuery || (normQuery.length >= 4 && t.includes(normQuery))),
     );
   }, [normQuery, trimmed]);
 
-  // Surah matches
+  // Surah matches (keeps Roman / English Surah name lookup!)
   const surahMatches = useMemo(() => {
     if (!trimmed) return [];
     const numMatch = /^\d+$/.test(trimmed) ? Number(trimmed) : null;
@@ -165,17 +171,25 @@ export const SearchModal: React.FC<SearchModalProps> = ({
     return surahs.filter((s) => {
       if (surahFilter > 0 && s.n !== surahFilter) return false;
       if (numMatch !== null && s.n === numMatch) return true;
-      if (normalizeForSearch(s.ur).includes(normQuery)) return true;
-      if (normalizeForSearch(s.ar).includes(normQuery)) return true;
+      if (normQuery && normalizeForSearch(s.ur).includes(normQuery)) return true;
+      if (normQuery && normalizeForSearch(s.ar).includes(normQuery)) return true;
       if (s.roman.toLowerCase().includes(rawLower)) return true;
       if (s.aliases.toLowerCase().includes(rawLower)) return true;
       return false;
     });
   }, [normQuery, surahFilter, surahs, trimmed]);
 
-  // Ranked Multi-Word + Synonym + Partial-Fallback Search across ALL 6,236 ayahs
+  // Full 6,236-ayah Quran scan (Arabic matan + Urdu tarjuma — raw + normalized!)
   const { hits, totalHits, showingPartial } = useMemo(() => {
-    if (!indexData || normQuery.length < 2 || tab === 'surahs' || tab === 'sajdah') {
+    const isAsciiOnly = /^[a-z\s]+$/i.test(trimmed);
+    if (
+      !indexData ||
+      trimmed.length < 1 ||
+      (normQuery.length < 1 && trimmed.length < 1) ||
+      isAsciiOnly ||
+      tab === 'surahs' ||
+      tab === 'sajdah'
+    ) {
       return { hits: [] as ScoredHit[], totalHits: 0, showingPartial: false };
     }
 
@@ -188,17 +202,23 @@ export const SearchModal: React.FC<SearchModalProps> = ({
       const row = indexData[i];
       if (surahFilter > 0 && row.surah !== surahFilter) continue;
 
-      const urOk = checkUr && row.urNorm.includes(normQuery);
-      const arOk = checkAr && row.arNorm.includes(normQuery);
+      const urOk =
+        checkUr && ((normQuery && row.urNorm.includes(normQuery)) || row.ur.includes(trimmed));
+      const arOk =
+        checkAr && ((normQuery && row.arNorm.includes(normQuery)) || row.ar.includes(trimmed));
 
       if (urOk || arOk) {
-        exactOrAll.push({ row, score: urOk && arOk ? 120 : 100, matchedCount: tokenGroups.length, isPartial: false });
+        exactOrAll.push({
+          row,
+          score: urOk && arOk ? 120 : 100,
+          matchedCount: Math.max(1, tokenGroups.length),
+          isPartial: false,
+        });
         continue;
       }
 
-      if (exactPhrase) continue;
+      if (exactPhrase || tokenGroups.length <= 1) continue;
 
-      // Token-group matching (supports synonyms + Roman Urdu + multi-word any-order!)
       let matchedCount = 0;
       let arHits = 0;
       let urHits = 0;
@@ -237,7 +257,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
           matchedCount,
           isPartial: false,
         });
-      } else if (tokenGroups.length > 1 && matchedCount >= Math.max(1, Math.ceil(tokenGroups.length * 0.5))) {
+      } else if (matchedCount >= Math.max(1, Math.ceil(tokenGroups.length * 0.5))) {
         partials.push({
           row,
           score: matchedCount * 10,
@@ -258,7 +278,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
     }
 
     return { hits: [] as ScoredHit[], totalHits: 0, showingPartial: false };
-  }, [exactPhrase, indexData, limit, normQuery, surahFilter, tab, tokenGroups]);
+  }, [exactPhrase, indexData, limit, normQuery, surahFilter, tab, tokenGroups, trimmed]);
 
   const handleOpen = (surah: number, ayah?: number) => {
     if (trimmed.length >= 2) onAddRecent(trimmed);
@@ -276,7 +296,13 @@ export const SearchModal: React.FC<SearchModalProps> = ({
               <span className="ur-text studio-title">تلاشِ قرآن</span>
               {trimmed && !loadingIndex && tab !== 'sajdah' && tab !== 'surahs' && (
                 <span className="studio-count-pill sharp-box">
-                  {toUrduDigits(totalHits)} {showingPartial ? 'قریبی' : 'نتائج'}
+                  {toUrduDigits(hits.length)} / {toUrduDigits(totalHits)}{' '}
+                  {showingPartial ? 'قریبی' : 'نتائج'}
+                </span>
+              )}
+              {trimmed && tab === 'surahs' && (
+                <span className="studio-count-pill sharp-box">
+                  {toUrduDigits(surahMatches.length)} سورتیں
                 </span>
               )}
             </div>
@@ -285,21 +311,36 @@ export const SearchModal: React.FC<SearchModalProps> = ({
             </button>
           </div>
 
-          <div className="search-input-box sharp-box studio-input-box">
+          <div
+            className="search-input-box sharp-box studio-input-box"
+            onClick={() => inputRef.current?.focus()}
+          >
             <Search size={16} className="search-box-icon" />
             <input
-              type="text"
+              ref={inputRef}
+              type="search"
+              inputMode="search"
+              autoComplete="off"
+              autoCorrect="off"
+              spellCheck={false}
+              dir="auto"
               className="search-input ur-text"
-              placeholder="اردو، عربی، رومن (namaz/sabr/jannat) یا حوالہ (2:255)۔۔۔"
+              placeholder="لفظ، اردو ترجمہ، عربی متن، سورۃ یا حوالہ (2:255)۔۔۔"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              autoFocus
+              onClick={(e) => e.stopPropagation()}
+              onMouseDown={(e) => e.stopPropagation()}
+              onTouchStart={(e) => e.stopPropagation()}
             />
             {query && (
               <button
                 type="button"
                 className="clear-input-btn"
-                onClick={() => setQuery('')}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setQuery('');
+                  inputRef.current?.focus();
+                }}
                 aria-label="صاف کریں"
               >
                 <X size={15} />
@@ -336,7 +377,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
               className={`mode-chip sharp-box ur-text ${exactPhrase ? 'mode-chip-active' : ''}`}
               onClick={() => setExactPhrase((v) => !v)}
             >
-              {exactPhrase ? 'عین عبارت ✓' : 'ذہین تلاش (متعدد الفاظ)'}
+              {exactPhrase ? 'عین عبارت ✓' : 'مکمل قرآن اسکین (متعدد الفاظ)'}
             </button>
 
             <select
@@ -353,6 +394,20 @@ export const SearchModal: React.FC<SearchModalProps> = ({
               ))}
             </select>
           </div>
+
+          {/* Clear Showing / Total Results Counter Bar */}
+          {trimmed && !loadingIndex && tab !== 'sajdah' && tab !== 'surahs' && totalHits > 0 && (
+            <div className="search-count-summary sharp-box ur-text">
+              <span>
+                {showingPartial ? 'قریبی ملتے جلتے نتائج:' : 'مکمل قرآن اسکین:'} دکھائے جا رہے ہیں{' '}
+                <strong>{toUrduDigits(hits.length)}</strong> از{' '}
+                <strong>{toUrduDigits(totalHits)}</strong> نتائج
+              </span>
+              {surahMatches.length > 0 && tab === 'all' && (
+                <span className="summary-surahs">+{toUrduDigits(surahMatches.length)} سورتیں</span>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Results Stream */}
@@ -371,7 +426,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
             </button>
           )}
 
-          {/* Famous Ayah Alias Shortcuts (e.g. Ayatul Kursi!) */}
+          {/* Urdu-only Alias Shortcut */}
           {aliasShortcutHits.length > 0 && (
             <div className="result-list">
               {aliasShortcutHits.map((sc) => {
@@ -430,7 +485,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
             </div>
           )}
 
-          {/* Empty Query Discovery Screen */}
+          {/* Empty Query Discovery Screen (NO Roman chips, NO مشہور آیات و دعائیں!) */}
           {!trimmed && tab !== 'sajdah' && (
             <div className="search-empty-guide">
               {recentSearches.length > 0 && (
@@ -459,7 +514,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
               )}
 
               <div className="guide-block glass-panel-soft studio-group sharp-box">
-                <div className="section-mini-title ur-text">مقبول قرآنی موضوعات (اردو)</div>
+                <div className="section-mini-title ur-text">مقبول قرآنی موضوعات</div>
                 <div className="tag-cloud">
                   {QUICK_URDU_TOPICS.map((topic) => (
                     <button
@@ -474,47 +529,15 @@ export const SearchModal: React.FC<SearchModalProps> = ({
                 </div>
               </div>
 
-              <div className="guide-block glass-panel-soft studio-group sharp-box">
-                <div className="section-mini-title ur-text">رومن اردو میں فوری تلاش</div>
-                <div className="tag-cloud" dir="ltr">
-                  {QUICK_ROMAN_TOPICS.map((rt) => (
-                    <button
-                      key={rt}
-                      type="button"
-                      className="glass-tag sharp-box roman-tag"
-                      onClick={() => setQuery(rt)}
-                    >
-                      {rt}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="guide-block glass-panel-soft studio-group sharp-box">
-                <div className="section-mini-title ur-text">مشہور آیات و دعائیں</div>
-                <div className="tag-cloud">
-                  {FAMOUS_AYAHS.map((fa) => (
-                    <button
-                      key={`${fa.surah}:${fa.ayah}`}
-                      type="button"
-                      className="glass-tag sharp-box ur-text"
-                      onClick={() => handleOpen(fa.surah, fa.ayah)}
-                    >
-                      {fa.labelUr} ({toUrduDigits(fa.surah)}:{toUrduDigits(fa.ayah)})
-                    </button>
-                  ))}
-                </div>
-              </div>
-
               {loadingIndex && (
                 <div className="search-tip sharp-box ur-text">
-                  <Loader2 size={14} className="spin" /> ۶,۲۳۶ آیات کا تیز رفتار انڈیکس تیار ہو رہا ہے۔۔۔
+                  <Loader2 size={14} className="spin" /> ۶,۲۳۶ آیات کا مکمل انڈیکس تیار ہو رہا ہے۔۔۔
                 </div>
               )}
             </div>
           )}
 
-          {/* Surah Matches */}
+          {/* Surah Matches (supports Urdu, Arabic & Roman Surah names) */}
           {trimmed && tab !== 'sajdah' && (tab === 'all' || tab === 'surahs') && surahMatches.length > 0 && (
             <div className="result-list">
               <div className="section-mini-title ur-text">
@@ -546,13 +569,13 @@ export const SearchModal: React.FC<SearchModalProps> = ({
               {loadingIndex ? (
                 <div className="reader-center-msg">
                   <Loader2 size={22} className="spin" />
-                  <span className="ur-text">تلاش انڈیکس لوڈ ہو رہا ہے۔۔۔</span>
+                  <span className="ur-text">مکمل قرآن انڈیکس لوڈ ہو رہا ہے۔۔۔</span>
                 </div>
               ) : totalHits > 0 ? (
                 <>
                   {showingPartial && (
                     <div className="partial-banner sharp-box ur-text">
-                      عین مکمل جملہ نہیں ملا، اس لیے آپ کے الفاظ سے قریب ترین ملتے جلتے نتائج دکھائے جا رہے ہیں۔
+                      عین مکمل جملہ نہیں ملا، اس لیے قریب ترین ملتے جلتے نتائج دکھائے جا رہے ہیں۔
                     </div>
                   )}
 
@@ -612,7 +635,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
                 surahMatches.length === 0 &&
                 aliasShortcutHits.length === 0 && (
                   <div className="empty-state ur-text">
-                    "{trimmed}" کے لیے کوئی نتیجہ نہیں ملا۔ کوئی مختصر لفظ، رومن اردو (مثلاً namaz, sabr, dua) یا حوالہ (2:255) آزمائیں۔
+                    "{trimmed}" کے لیے کوئی نتیجہ نہیں ملا۔ اردو یا عربی کا کوئی لفظ، سورۃ کا نام یا حوالہ (مثلاً 2:255) درج کریں۔
                   </div>
                 )
               )}

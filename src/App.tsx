@@ -4,6 +4,7 @@ import { loadMetaBundle, loadPreparedSearchIndex } from './lib/dataLoader';
 import { extractPaletteFromImage } from './lib/themeColor';
 import {
   configureNativeChrome,
+  exitNativeApp,
   registerBackButton,
   type UpdateDownloadEvent,
 } from './lib/native';
@@ -58,7 +59,11 @@ export const App: React.FC = () => {
   const [bootError, setBootError] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
 
-  const [settings, setSettings] = useState<AppSettings>(() => loadSettings());
+  // Always open app in "مکمل" mode (both Arabic matan & Urdu tarjuma shown)
+  const [settings, setSettings] = useState<AppSettings>(() => ({
+    ...loadSettings(),
+    displayMode: 'both',
+  }));
   const [userFavorites, setUserFavorites] = useState<number[]>(() => loadUserFavorites());
   const favorites = React.useMemo(() => buildVisibleFavorites(userFavorites), [userFavorites]);
   const [bookmarks, setBookmarks] = useState<Bookmark[]>(() => loadBookmarks());
@@ -71,6 +76,7 @@ export const App: React.FC = () => {
   const [activeModal, setActiveModal] = useState<ModalType>(null);
   const [updateInfo, setUpdateInfo] = useState<AppUpdateInfo | null>(null);
   const [showUpdateModal, setShowUpdateModal] = useState(false);
+  const [showExitConfirm, setShowExitConfirm] = useState(false);
   const [updateDlState, setUpdateDlState] = useState<UpdateDownloadEvent | null>(null);
   const [checkingUpdate, setCheckingUpdate] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
@@ -191,11 +197,15 @@ export const App: React.FC = () => {
     return undefined;
   }, [settings.customWallpaper, settings.glassLevel, settings.wallpaper]);
 
-  // Handle Android hardware back button gracefully
+  // Handle Android hardware back button gracefully with Exit Confirmation!
   useEffect(() => {
     return registerBackButton(() => {
       if (showUpdateModal) {
         setShowUpdateModal(false);
+        return true;
+      }
+      if (showExitConfirm) {
+        setShowExitConfirm(false);
         return true;
       }
       if (activeModal) {
@@ -206,9 +216,10 @@ export const App: React.FC = () => {
         setReaderTarget(null);
         return true;
       }
-      return false;
+      setShowExitConfirm(true);
+      return true;
     });
-  }, [activeModal, readerTarget, showUpdateModal]);
+  }, [activeModal, readerTarget, showExitConfirm, showUpdateModal]);
 
   const updateSettings = useCallback((patch: Partial<AppSettings>) => {
     setSettings((prev) => {
@@ -534,6 +545,37 @@ export const App: React.FC = () => {
             onStartDownload={() => setUpdateDlState({ state: 'downloading', progress: 0 })}
             onClose={() => setShowUpdateModal(false)}
           />
+        )}
+
+        {/* Android Back Button Exit Confirmation Modal */}
+        {showExitConfirm && (
+          <div className="modal-backdrop exit-backdrop" onClick={() => setShowExitConfirm(false)}>
+            <div className="modal-sheet glass-popover sharp-box exit-modal" onClick={(e) => e.stopPropagation()}>
+              <h3 className="ur-text exit-title">ایپ بند کریں؟</h3>
+              <p className="ur-text exit-desc">
+                کیا آپ واقعی مقصود القرآن بند کرنا چاہتے ہیں؟
+              </p>
+              <div className="exit-actions">
+                <button
+                  type="button"
+                  className="mini-glass-pill sharp-box ur-text exit-cancel"
+                  onClick={() => setShowExitConfirm(false)}
+                >
+                  منسوخ کریں
+                </button>
+                <button
+                  type="button"
+                  className="btn-danger sharp-box ur-text exit-confirm"
+                  onClick={() => {
+                    setShowExitConfirm(false);
+                    exitNativeApp();
+                  }}
+                >
+                  ہاں، بند کریں
+                </button>
+              </div>
+            </div>
+          </div>
         )}
 
         {toast && <div className="toast-pill sharp-box ur-text">{toast}</div>}

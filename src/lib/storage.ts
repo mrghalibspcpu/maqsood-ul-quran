@@ -153,11 +153,29 @@ export function recordSurahOpen(surahNumber: number): ReadingStats {
   return stats;
 }
 
-export function loadTasbeehState(): { presetId: string; count: number; total: number } {
-  return readJson(KEYS.tasbeeh, { presetId: 'subhan', count: 0, total: 0 });
+export interface TasbeehState {
+  presetId: string;
+  count: number;
+  rounds: number;
+  total: number;
+  targetOverride: number | null; // null = preset default, 0 = infinite, else custom target
 }
 
-export function saveTasbeehState(state: { presetId: string; count: number; total: number }): void {
+export function loadTasbeehState(): TasbeehState {
+  const saved = readJson<Partial<TasbeehState>>(KEYS.tasbeeh, {});
+  return {
+    presetId: typeof saved.presetId === 'string' ? saved.presetId : 'subhan',
+    count: Number.isFinite(saved.count) ? Math.max(0, Number(saved.count)) : 0,
+    rounds: Number.isFinite(saved.rounds) ? Math.max(0, Number(saved.rounds)) : 0,
+    total: Number.isFinite(saved.total) ? Math.max(0, Number(saved.total)) : 0,
+    targetOverride:
+      saved.targetOverride === null || Number.isFinite(saved.targetOverride)
+        ? (saved.targetOverride ?? null)
+        : null,
+  };
+}
+
+export function saveTasbeehState(state: TasbeehState): void {
   writeJson(KEYS.tasbeeh, state);
 }
 
