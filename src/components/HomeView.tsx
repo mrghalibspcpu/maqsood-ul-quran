@@ -56,6 +56,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
 }) => {
   const [lowerBlurred, setLowerBlurred] = useState(false);
   const blurTimerRef = useRef<number | null>(null);
+  const wakeGuardUntilRef = useRef<number>(0);
 
   const clearBlurTimer = () => {
     if (blurTimerRef.current !== null) {
@@ -87,11 +88,18 @@ export const HomeView: React.FC<HomeViewProps> = ({
     }
   };
 
+  // While blurred, DO NOT unblur on pointerdown (that caused click-through!).
+  // Only handle wake inside the dedicated overlay onClick + guard block window.
   const handleLowerInteraction = () => {
-    if (!audio.isRecitingSession) return;
-    if (lowerBlurred) {
-      setLowerBlurred(false);
-    }
+    if (!audio.isRecitingSession || lowerBlurred) return;
+    scheduleReblur();
+  };
+
+  const handleWakeTap = (e: React.MouseEvent | React.TouchEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    wakeGuardUntilRef.current = Date.now() + 350;
+    setLowerBlurred(false);
     scheduleReblur();
   };
 
@@ -135,18 +143,24 @@ export const HomeView: React.FC<HomeViewProps> = ({
       <div
         className={`home-lower-area ${lowerBlurred ? 'lower-blurred' : ''}`}
         onPointerDownCapture={handleLowerInteraction}
+        onClickCapture={(e) => {
+          if (Date.now() < wakeGuardUntilRef.current) {
+            e.preventDefault();
+            e.stopPropagation();
+          }
+        }}
         onScrollCapture={handleLowerInteraction}
       >
-        {/* Overlay interceptor while blurred: first tap gently unblurs without triggering an accidental click */}
+        {/* Full-cover wake shield while blurred: single tap ONLY unblurs, never presses any button underneath! */}
         {lowerBlurred && (
-          <button
-            type="button"
+          <div
+            role="button"
+            tabIndex={0}
             className="lower-wake-overlay"
-            onClick={(e) => {
-              e.stopPropagation();
-              setLowerBlurred(false);
-              scheduleReblur();
-            }}
+            onClick={handleWakeTap}
+            onPointerDown={(e) => e.stopPropagation()}
+            onTouchStart={(e) => e.stopPropagation()}
+            onTouchEnd={handleWakeTap}
             aria-label="نارمل ویو پر واپس جائیں"
           />
         )}

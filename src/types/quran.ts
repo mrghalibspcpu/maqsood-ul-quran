@@ -150,7 +150,6 @@ export interface LastRead {
 export type DisplayMode = 'both' | 'arabic' | 'urdu' | 'mushaf';
 export type WallpaperTheme =
   | 'sapphire'
-  | 'ocean'
   | 'amethyst'
   | 'crimson'
   | 'amber'

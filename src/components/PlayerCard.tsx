@@ -58,19 +58,19 @@ export const PlayerCard: React.FC<PlayerCardProps> = ({
   const urText = audio.activeAyah ? audio.activeAyah.ur : surah?.ur ?? 'مقصود القرآن';
   const totalLen = arText.length + urText.length;
 
-  // 5-tier smart dynamic scaling: HUGE majestic text for short ayahs, crisp readable normal size for long ayahs (zero clipping!)
+  // Generous 5-tier smart sizing calibrated to fill Container 1 cleanly with minimal dead gap!
   const maxSingle = Math.max(arText.length, urText.length);
   const sizeClass =
-    totalLen > 420 || maxSingle > 260
+    totalLen > 450 || maxSingle > 280
       ? 'synced-xl'
-      : totalLen > 240 || maxSingle > 150
+      : totalLen > 300 || maxSingle > 195
         ? 'synced-lg'
-        : totalLen > 130 || maxSingle > 85
+        : totalLen > 165 || maxSingle > 110
           ? 'synced-md'
-          : totalLen > 62
+          : totalLen > 75
             ? 'synced-sm'
             : 'synced-xs';
-  const isLengthy = totalLen > 260 || maxSingle > 165;
+  const isLengthy = totalLen > 380 || maxSingle > 235;
 
   const filteredSurahs = useMemo(() => {
     const q = surahQuery.trim().toLowerCase();

@@ -313,20 +313,22 @@ button {
 }
 
 .home-lower-area.lower-blurred > :not(.lower-wake-overlay) {
-  filter: blur(5.5px) brightness(0.68);
-  transition: filter 0.45s ease;
+  filter: blur(2px) brightness(0.76);
+  pointer-events: none;
+  transition: filter 0.4s ease;
 }
 
 .home-lower-area > :not(.lower-wake-overlay) {
-  transition: filter 0.3s ease;
+  transition: filter 0.25s ease;
 }
 
 .lower-wake-overlay {
   position: absolute;
   inset: 0;
-  z-index: 30;
+  z-index: 45;
   background: transparent;
   cursor: pointer;
+  touch-action: manipulation;
 }
 
 /* ---------- Container 1: Clean Sharp Liquid-Glass Player Panel ---------- */
@@ -529,17 +531,17 @@ button {
 }
 
 .ayah-expand-btn {
-  position: sticky;
-  top: 2px;
-  align-self: flex-start;
-  z-index: 4;
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  z-index: 6;
   display: inline-flex;
   align-items: center;
   gap: 3px;
   padding: 1px 6px;
   font-size: 10px;
-  background: rgba(var(--glass-rgb), 0.86);
-  border: 1px solid rgba(var(--edge-rgb), 0.54);
+  background: rgba(var(--glass-rgb), 0.88);
+  border: 1px solid rgba(var(--edge-rgb), 0.56);
   color: var(--accent-bright);
 }
 
@@ -557,21 +559,21 @@ button {
   width: 100%;
 }
 
-/* 5-tier smart sizing: HUGE majestic display for short ayahs, crisp readable normal size for long ayahs (zero clipping!) */
-.synced-xs .synced-ar { font-size: 26px; line-height: 1.72; }
-.synced-xs .synced-ur { font-size: 17.5px; line-height: 1.62; }
+/* Generous 5-tier smart sizing: fills Listening Container cleanly with minimal empty top/bottom gap! */
+.synced-xs .synced-ar { font-size: 31px; line-height: 1.72; }
+.synced-xs .synced-ur { font-size: 20px; line-height: 1.62; }
 
-.synced-sm .synced-ar { font-size: 21.5px; line-height: 1.68; }
-.synced-sm .synced-ur { font-size: 15.5px; line-height: 1.58; }
+.synced-sm .synced-ar { font-size: 26px; line-height: 1.68; }
+.synced-sm .synced-ur { font-size: 18px; line-height: 1.58; }
 
-.synced-md .synced-ar { font-size: 17.5px; line-height: 1.64; }
-.synced-md .synced-ur { font-size: 13.8px; line-height: 1.52; }
+.synced-md .synced-ar { font-size: 22px; line-height: 1.64; }
+.synced-md .synced-ur { font-size: 16px; line-height: 1.54; }
 
-.synced-lg .synced-ar { font-size: 15px; line-height: 1.56; }
-.synced-lg .synced-ur { font-size: 12.2px; line-height: 1.46; }
+.synced-lg .synced-ar { font-size: 19.5px; line-height: 1.58; }
+.synced-lg .synced-ur { font-size: 14.8px; line-height: 1.48; }
 
-.synced-xl .synced-ar { font-size: 13.5px; line-height: 1.5; }
-.synced-xl .synced-ur { font-size: 11.4px; line-height: 1.42; }
+.synced-xl .synced-ar { font-size: 15.5px; line-height: 1.52; }
+.synced-xl .synced-ur { font-size: 13px; line-height: 1.44; }
 
 .full-ayah-modal {
   display: flex;
@@ -742,13 +744,13 @@ button {
 }
 
 .bubble-fav-dot { position: absolute; top: 4px; right: 9px; color: #fda4af; }
-.bubble-num { font-size: 10.5px; line-height: 1; color: var(--accent-bright); font-weight: 700; }
+.bubble-num { font-size: 11px; line-height: 1; color: var(--accent-bright); font-weight: 700; }
 .bubble-name {
-  font-size: 15px;
-  line-height: 1.18;
+  font-size: 16.5px;
+  line-height: 1.2;
   color: #f6feff;
-  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.6);
-  max-width: 92%;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.65);
+  max-width: 94%;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -813,7 +815,7 @@ button {
 
 .pillar-num {
   font-family: system-ui, sans-serif;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 800;
   color: var(--accent-bright);
   line-height: 1;
@@ -836,14 +838,14 @@ button {
   -webkit-box-orient: vertical;
   overflow: hidden;
   width: 100%;
-  font-size: 15.5px;
+  font-size: 17.5px;
   line-height: 1.24;
-  color: #f6feff;
+  color: #f8feff;
   text-align: center;
   word-break: keep-all;
   white-space: normal;
   direction: rtl;
-  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.7);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.72);
 }
 
 .pillar-bottom { display: flex; align-items: center; justify-content: center; height: 11px; }
@@ -906,7 +908,7 @@ button {
 .hex-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .hex-content { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
 .hex-icon { color: #f0fdff; display: inline-flex; filter: drop-shadow(0 0 6px rgba(var(--tint-rgb), 0.65)); }
-.hex-label { font-size: 11px; line-height: 1.1; color: #f4feff; text-shadow: 0 1px 5px rgba(0, 0, 0, 0.65); white-space: nowrap; }
+.hex-label { font-size: 13.5px; line-height: 1.15; color: #f8feff; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.78); white-space: nowrap; }
 .hex-badge {
   position: absolute;
   top: 2px;

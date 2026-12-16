@@ -1,5 +1,5 @@
 import type { AppSettings, AyahNote, Bookmark, LastRead, ReadingStats } from '../types/quran';
-import { DEFAULT_FAVORITES, DEFAULT_SETTINGS, WALLPAPERS } from './constants';
+import { DEFAULT_FAVORITES, DEFAULT_SETTINGS, QARIS, WALLPAPERS } from './constants';
 
 const KEYS = {
   settings: 'muq_settings_v2',
@@ -36,6 +36,9 @@ export function loadSettings(): AppSettings {
   const merged = { ...DEFAULT_SETTINGS, ...saved };
   if (merged.wallpaper !== 'custom' && !(merged.wallpaper in WALLPAPERS)) {
     merged.wallpaper = 'sapphire';
+  }
+  if (!QARIS.some((q) => q.id === merged.qariId)) {
+    merged.qariId = 'alafasy';
   }
   return merged;
 }

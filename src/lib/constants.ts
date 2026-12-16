@@ -17,7 +17,7 @@ export const FAMOUS_SURAHS: FamousSurahItem[] = [
 ];
 
 /**
- * 16 open, copyright-free Quran reciters served via canonical HTTPS CDNs
+ * 10 verified, open, copyright-free Quran reciters served via canonical HTTPS CDNs
  * (Islamic Network CDN & MP3Quran) — all supporting ayah-by-ayah live sync.
  * Default Qari: Mishary Rashid Alafasy.
  */
@@ -30,15 +30,6 @@ export const QARIS: Qari[] = [
     surahUrl: (p) => `https://server8.mp3quran.net/afs/${p}.mp3`,
     surahFallbackUrl: (n) => `https://cdn.islamic.network/quran/audio-surah/128/ar.alafasy/${n}.mp3`,
     ayahUrl: (id) => `https://cdn.islamic.network/quran/audio/128/ar.alafasy/${id}.mp3`,
-  },
-  {
-    id: 'abdulbasit',
-    nameUr: 'عبد الباسط عبد الصمد',
-    nameEn: 'Abdul Basit (Murattal)',
-    styleUr: 'مرتل',
-    surahUrl: (p) => `https://server7.mp3quran.net/basit/${p}.mp3`,
-    surahFallbackUrl: (n) => `https://cdn.islamic.network/quran/audio-surah/128/ar.abdulbasitmurattal/${n}.mp3`,
-    ayahUrl: (id) => `https://cdn.islamic.network/quran/audio/128/ar.abdulbasitmurattal/${id}.mp3`,
   },
   {
     id: 'abdulsamad',
@@ -59,15 +50,6 @@ export const QARIS: Qari[] = [
     ayahUrl: (id) => `https://cdn.islamic.network/quran/audio/128/ar.husary/${id}.mp3`,
   },
   {
-    id: 'husarymujawwad',
-    nameUr: 'محمود خلیل الحصری (مجود)',
-    nameEn: 'Al-Husary (Mujawwad)',
-    styleUr: 'مجود',
-    surahUrl: (p) => `https://server13.mp3quran.net/husr/Almusshaf-Al-Mojawwad/${p}.mp3`,
-    surahFallbackUrl: (n) => `https://cdn.islamic.network/quran/audio-surah/128/ar.husarymujawwad/${n}.mp3`,
-    ayahUrl: (id) => `https://cdn.islamic.network/quran/audio/128/ar.husarymujawwad/${id}.mp3`,
-  },
-  {
     id: 'maher',
     nameUr: 'ماهر المعيقلي',
     nameEn: 'Maher Al-Muaiqly',
@@ -75,15 +57,6 @@ export const QARIS: Qari[] = [
     surahUrl: (p) => `https://server12.mp3quran.net/maher/${p}.mp3`,
     surahFallbackUrl: (n) => `https://cdn.islamic.network/quran/audio-surah/128/ar.mahermuaiqly/${n}.mp3`,
     ayahUrl: (id) => `https://cdn.islamic.network/quran/audio/128/ar.mahermuaiqly/${id}.mp3`,
-  },
-  {
-    id: 'sudais',
-    nameUr: 'عبد الرحمن السديس',
-    nameEn: 'Abdur-Rahman Sudais',
-    styleUr: 'حرم مکی',
-    surahUrl: (p) => `https://server11.mp3quran.net/sds/${p}.mp3`,
-    surahFallbackUrl: (n) => `https://cdn.islamic.network/quran/audio-surah/128/ar.abdurrahmaansudais/${n}.mp3`,
-    ayahUrl: (id) => `https://cdn.islamic.network/quran/audio/128/ar.abdurrahmaansudais/${id}.mp3`,
   },
   {
     id: 'shuraim',
@@ -102,24 +75,6 @@ export const QARIS: Qari[] = [
     surahUrl: (p) => `https://server10.mp3quran.net/minsh/${p}.mp3`,
     surahFallbackUrl: (n) => `https://cdn.islamic.network/quran/audio-surah/128/ar.minshawi/${n}.mp3`,
     ayahUrl: (id) => `https://cdn.islamic.network/quran/audio/128/ar.minshawi/${id}.mp3`,
-  },
-  {
-    id: 'minshawimujawwad',
-    nameUr: 'المنشاوي (مجود)',
-    nameEn: 'Al-Minshawi (Mujawwad)',
-    styleUr: 'مجود',
-    surahUrl: (p) => `https://server10.mp3quran.net/minsh/Almusshaf-Al-Mojawwad/${p}.mp3`,
-    surahFallbackUrl: (n) => `https://cdn.islamic.network/quran/audio-surah/128/ar.minshawimujawwad/${n}.mp3`,
-    ayahUrl: (id) => `https://cdn.islamic.network/quran/audio/64/ar.minshawimujawwad/${id}.mp3`,
-  },
-  {
-    id: 'ghamdi',
-    nameUr: 'سعد الغامدي',
-    nameEn: 'Saad Al-Ghamdi',
-    styleUr: 'مرتل',
-    surahUrl: (p) => `https://server7.mp3quran.net/s_gmd/${p}.mp3`,
-    surahFallbackUrl: (n) => `https://cdn.islamic.network/quran/audio-surah/128/ar.saoodshuraym/${n}.mp3`,
-    ayahUrl: (id) => `https://cdn.islamic.network/quran/audio/128/ar.alafasy/${id}.mp3`,
   },
   {
     id: 'shatri',
@@ -157,19 +112,10 @@ export const QARIS: Qari[] = [
     surahFallbackUrl: (n) => `https://cdn.islamic.network/quran/audio-surah/128/ar.muhammadayyoub/${n}.mp3`,
     ayahUrl: (id) => `https://cdn.islamic.network/quran/audio/128/ar.muhammadayyoub/${id}.mp3`,
   },
-  {
-    id: 'hanirifai',
-    nameUr: 'ہانی الرفاعی',
-    nameEn: 'Hani Ar-Rifai',
-    styleUr: 'مرتل',
-    surahUrl: (p) => `https://server8.mp3quran.net/hani/${p}.mp3`,
-    surahFallbackUrl: (n) => `https://cdn.islamic.network/quran/audio-surah/128/ar.hanirifai/${n}.mp3`,
-    ayahUrl: (id) => `https://cdn.islamic.network/quran/audio/128/ar.hanirifai/${id}.mp3`,
-  },
 ];
 
-export const APP_VERSION = '2.0.3';
-export const APP_VERSION_CODE = 5;
+export const APP_VERSION = '2.0.4';
+export const APP_VERSION_CODE = 6;
 export const GITHUB_REPO = 'mrghalibspcpu/maqsood-ul-quran';
 
 /** 6 default Surahs filling Row 5 so the Favorites row is never empty. */
@@ -198,19 +144,6 @@ export const WALLPAPERS: Record<
       glassRgb: '10, 46, 78',
       edgeRgb: '165, 236, 255',
       tintRgb: '56, 189, 248',
-    },
-  },
-  ocean: {
-    labelUr: 'نیلا سمندر',
-    subtitleUr: 'آبی لہروں کی روشنی',
-    bgImage: './assets/wallpaper-dark-ocean.jpg',
-    bgClass: 'wp-ocean',
-    palette: {
-      accent: '#0ea5e9',
-      accentBright: '#bae6fd',
-      glassRgb: '6, 40, 68',
-      edgeRgb: '148, 224, 255',
-      tintRgb: '14, 165, 233',
     },
   },
   amethyst: {
@@ -302,7 +235,7 @@ export const TASBEEH_PRESETS = [
   { id: 'hamd', ar: 'اَلْحَمْدُ لِلّٰهِ', ur: 'تمام تعریفیں اللہ کے لیے', target: 33 },
   { id: 'akbar', ar: 'اَللّٰهُ اَكْبَرُ', ur: 'اللہ سب سے بڑا ہے', target: 34 },
   { id: 'istighfar', ar: 'اَسْتَغْفِرُ اللّٰهَ', ur: 'میں اللہ سے معافی مانگتا ہوں', target: 100 },
-  { id: 'durood', ar: 'اَللّٰهُمَّ صَلِّ عَلٰى مُحَمَّدٍ', ur: 'درود شریف', target: 100 },
+  { id: 'durood', ar: 'اَللّٰهُمَّ صَلِّ عَلٰى مُحَمَّدٍ وَّآلِ مُحَمَّدٍ', ur: 'درود شریف', target: 100 },
   { id: 'kalima', ar: 'لَا اِلٰهَ اِلَّا اللّٰهُ', ur: 'اللہ کے سوا کوئی معبود نہیں', target: 100 },
 ];
 
