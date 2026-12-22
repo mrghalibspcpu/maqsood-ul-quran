@@ -1,5 +1,5 @@
 import type { AppSettings, AyahNote, Bookmark, LastRead, ReadingStats } from '../types/quran';
-import { DEFAULT_FAVORITES, DEFAULT_SETTINGS, QARIS, WALLPAPERS } from './constants';
+import { DEFAULT_SETTINGS, QARIS, WALLPAPERS } from './constants';
 
 const KEYS = {
   settings: 'muq_settings_v2',
@@ -48,7 +48,7 @@ export function saveSettings(settings: AppSettings): void {
 }
 
 /**
- * Returns the user's explicit favorite Surahs (excluding auto-backfilled defaults).
+ * Returns the Surahs the user has marked as favorite.
  * Migrates cleanly from legacy `muq_favorites_v1` if present.
  */
 export function loadUserFavorites(): number[] {
@@ -60,25 +60,6 @@ export function loadUserFavorites(): number[] {
   return Array.isArray(legacy)
     ? legacy.filter((n) => Number.isInteger(n) && n >= 1 && n <= 114)
     : [];
-}
-
-/**
- * Computes the visible 6+ Favorites list: user favorites come FIRST,
- * and remaining slots up to 6 are filled with DEFAULT_FAVORITES so
- * the Favorites row is NEVER empty. When the user favorites a new Surah,
- * one default Surah is automatically dropped/replaced!
- */
-export function buildVisibleFavorites(userFavorites: number[]): number[] {
-  const visible = [...userFavorites];
-  for (const def of DEFAULT_FAVORITES) {
-    if (visible.length >= 6) break;
-    if (!visible.includes(def)) visible.push(def);
-  }
-  return visible;
-}
-
-export function loadFavorites(): number[] {
-  return buildVisibleFavorites(loadUserFavorites());
 }
 
 export function saveFavorites(favorites: number[]): void {

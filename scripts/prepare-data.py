@@ -6,14 +6,12 @@ for the Maqsood ul Quran web & Android Capacitor app.
 import json
 import os
 import re
-import shutil
 import sqlite3
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DB_PATH = os.path.join(ROOT, "maqsood_ul_quran_master.db")
 OUT_DIR = os.path.join(ROOT, "public", "data")
 SURAHS_DIR = os.path.join(OUT_DIR, "surahs")
-FONTS_DIR = os.path.join(ROOT, "public", "fonts")
 
 # Standard Romanized Surah names + popular search aliases (1..114)
 SURAH_ROMAN = {
@@ -150,21 +148,6 @@ def short_arabic_name(name_ar: str) -> str:
 
 def main():
     os.makedirs(SURAHS_DIR, exist_ok=True)
-    os.makedirs(FONTS_DIR, exist_ok=True)
-
-    # Copy font files with URL-safe names (preserving every single glyph)
-    font_map = [
-        ("Al Qalam Quran Majeed Web.ttf", "al-qalam-quran.ttf"),
-        ("Jameel Noori Nastaleeq Regular.ttf", "jameel-noori-nastaleeq.ttf"),
-    ]
-    for src_name, dst_name in font_map:
-        src = os.path.join(ROOT, src_name)
-        dst = os.path.join(FONTS_DIR, dst_name)
-        if os.path.exists(src):
-            shutil.copy2(src, dst)
-            print(f"Copied font {src_name} -> public/fonts/{dst_name} ({os.path.getsize(dst):,} bytes)")
-        else:
-            raise FileNotFoundError(f"Missing font file: {src}")
 
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row

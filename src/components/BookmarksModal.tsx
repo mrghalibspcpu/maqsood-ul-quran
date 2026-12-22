@@ -1,11 +1,11 @@
 import React, { useMemo, useState } from 'react';
-import { Bookmark, Heart, NotebookPen, Trash2, X } from 'lucide-react';
-import { toUrduDigits } from '../lib/constants';
+import { Bookmark, Heart, NotebookPen, Play, Plus, Search, Trash2, X } from 'lucide-react';
+import { DEFAULT_FAVORITES, toUrduDigits } from '../lib/constants';
 import { hapticTap } from '../lib/native';
+import { searchSurahs } from '../lib/search';
 import type { AyahNote, Bookmark as BookmarkItem, BookmarkColor, SurahMeta } from '../types/quran';
 
 interface BookmarksModalProps {
-  initialTab: 'bookmarks' | 'notes' | 'favorites';
   surahs: SurahMeta[];
   favorites: number[];
   bookmarks: BookmarkItem[];
@@ -14,6 +14,7 @@ interface BookmarksModalProps {
   onRemoveBookmark: (key: string) => void;
   onDeleteNote: (key: string) => void;
   onToggleFavorite: (surahNum: number) => void;
+  onPlaySurah: (surahNum: number) => void;
   onClose: () => void;
 }
 
@@ -25,7 +26,6 @@ const COLOR_HEX: Record<BookmarkColor, string> = {
 };
 
 export const BookmarksModal: React.FC<BookmarksModalProps> = ({
-  initialTab,
   surahs,
   favorites,
   bookmarks,
@@ -34,9 +34,10 @@ export const BookmarksModal: React.FC<BookmarksModalProps> = ({
   onRemoveBookmark,
   onDeleteNote,
   onToggleFavorite,
+  onPlaySurah,
   onClose,
 }) => {
-  const [tab, setTab] = useState<'bookmarks' | 'notes' | 'favorites'>(initialTab);
+  const [tab, setTab] = useState<'bookmarks' | 'notes' | 'favorites'>('bookmarks');
   const [colorFilter, setColorFilter] = useState<BookmarkColor | 'all'>('all');
   const [favQuery, setFavQuery] = useState('');
 
@@ -57,25 +58,27 @@ export const BookmarksModal: React.FC<BookmarksModalProps> = ({
     [notes],
   );
 
-  const filteredSurahsForFav = useMemo(() => {
-    const q = favQuery.trim().toLowerCase();
-    if (!q) return surahs;
-    return surahs.filter(
-      (s) =>
-        String(s.n) === q ||
-        s.ur.includes(q) ||
-        s.ar.includes(q) ||
-        s.roman.toLowerCase().includes(q) ||
-        s.aliases.includes(q),
-    );
-  }, [favQuery, surahs]);
+  const favoriteSurahs = useMemo(
+    () => favorites.map((n) => surahMap.get(n)).filter((s): s is SurahMeta => Boolean(s)),
+    [favorites, surahMap],
+  );
+
+  const filteredSurahsForFav = useMemo(
+    () => (favQuery.trim() ? searchSurahs(surahs, favQuery) : surahs),
+    [favQuery, surahs],
+  );
+
+  const toggleFav = (n: number) => {
+    void hapticTap('light');
+    onToggleFavorite(n);
+  };
 
   return (
     <div className="modal-backdrop full-sheet-backdrop" onClick={onClose}>
       <div className="full-sheet glass-popover" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
           <h2 className="ur-text modal-title">
-            {tab === 'bookmarks' ? 'بک مارکس' : tab === 'notes' ? 'ذاتی نوٹس' : 'پسندیدہ سورتیں منتخب کریں'}
+            {tab === 'bookmarks' ? 'بک مارکس' : tab === 'notes' ? 'ذاتی نوٹس' : 'پسندیدہ سورتیں'}
           </h2>
           <button type="button" className="reader-icon-btn" onClick={onClose} aria-label="بند کریں">
             <X size={20} />
@@ -219,21 +222,66 @@ export const BookmarksModal: React.FC<BookmarksModalProps> = ({
             </>
           )}
 
-          {/* Favorites Manager Tab */}
+          {/* Favorite Surahs Tab */}
           {tab === 'favorites' && (
             <>
-              <div className="fav-search-wrap">
+              {favoriteSurahs.length > 0 ? (
+                <div className="fav-grid">
+                  {favoriteSurahs.map((s) => (
+                    <article key={s.n} className="fav-card sharp-box">
+                      <button type="button" className="fav-card-main" onClick={() => onOpenSurah(s.n)}>
+                        <span className="fav-card-num">{toUrduDigits(s.n)}</span>
+                        <span className="ar-text fav-card-ar">{s.arShort}</span>
+                        <span className="ur-text fav-card-ur">{s.ur}</span>
+                        <span className="ur-text fav-card-meta">
+                          {toUrduDigits(s.ac)} آیات • پارہ {toUrduDigits(s.paras[0])}
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        className="fav-card-heart"
+                        onClick={() => toggleFav(s.n)}
+                        aria-label={`${s.ur} پسندیدہ سے ہٹائیں`}
+                      >
+                        <Heart size={17} fill="currentColor" />
+                      </button>
+                      <button type="button" className="fav-card-play ur-text" onClick={() => onPlaySurah(s.n)}>
+                        <Play size={12} fill="currentColor" /> تلاوت سنیں
+                      </button>
+                    </article>
+                  ))}
+                </div>
+              ) : (
+                <div className="fav-empty ur-text glass-panel-soft sharp-box">
+                  <Heart size={26} />
+                  <span>ابھی کوئی پسندیدہ سورۃ نہیں۔ نیچے فہرست میں دل کے نشان سے شامل کریں، یا ان میں سے چنیں:</span>
+                  <div className="fav-suggest">
+                    {DEFAULT_FAVORITES.map((n) => (
+                      <button key={n} type="button" className="glass-tag sharp-box ur-text" onClick={() => toggleFav(n)}>
+                        {surahMap.get(n)?.urShort}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div className="section-mini-title ur-text">
+                <Plus size={13} /> سورتیں شامل کریں
+              </div>
+              <div className="search-input-box glass-field">
+                <Search size={15} className="search-box-icon" />
                 <input
                   type="text"
-                  className="search-input glass-field ur-text"
-                  placeholder="پسندیدہ میں شامل کرنے کے لیے سورۃ تلاش کریں۔۔۔"
+                  inputMode="search"
+                  enterKeyHint="search"
+                  autoComplete="off"
+                  spellCheck={false}
+                  className="search-input ur-text"
+                  placeholder="سورۃ کا نام یا نمبر لکھیں۔۔۔"
                   value={favQuery}
                   onChange={(e) => setFavQuery(e.target.value)}
                 />
               </div>
-              <p className="fav-hint ur-text">
-                منتخب کردہ سورتیں ہوم اسکرین کی قطار ۵ (پسندیدہ سورتیں) میں خودکار ظاہر ہوں گی۔
-              </p>
               <div className="result-list">
                 {filteredSurahsForFav.map((s) => {
                   const isFav = favorites.includes(s.n);
@@ -241,16 +289,14 @@ export const BookmarksModal: React.FC<BookmarksModalProps> = ({
                     <button
                       key={s.n}
                       type="button"
+                      aria-pressed={isFav}
                       className={`surah-list-row fav-pick-row glass-panel-soft ${isFav ? 'fav-pick-active' : ''}`}
-                      onClick={() => {
-                        void hapticTap('light');
-                        onToggleFavorite(s.n);
-                      }}
+                      onClick={() => toggleFav(s.n)}
                     >
                       <span className="idx-num">{toUrduDigits(s.n)}</span>
                       <div className="idx-mid">
                         <span className="ur-text idx-ur">{s.ur}</span>
-                        <span className="idx-sub">{s.roman} • {toUrduDigits(s.ac)} آیات</span>
+                        <span className="idx-sub"><bdi>{s.roman}</bdi> • {toUrduDigits(s.ac)} آیات</span>
                       </div>
                       <span className="ar-text idx-ar">{s.arShort}</span>
                       <span className={`fav-toggle-heart ${isFav ? 'fav-active' : ''}`}>
@@ -259,6 +305,9 @@ export const BookmarksModal: React.FC<BookmarksModalProps> = ({
                     </button>
                   );
                 })}
+                {filteredSurahsForFav.length === 0 && (
+                  <div className="empty-state ur-text">”{favQuery.trim()}“ نام کی کوئی سورۃ نہیں ملی۔</div>
+                )}
               </div>
             </>
           )}

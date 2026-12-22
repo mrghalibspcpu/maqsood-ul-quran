@@ -6,6 +6,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Copy,
+  CornerDownLeft,
   Download,
   Heart,
   Loader2,
@@ -22,6 +23,7 @@ import {
   X,
 } from 'lucide-react';
 import { toUrduDigits } from '../lib/constants';
+import { toLatinDigits } from '../lib/search';
 import { downloadSurahAudio, isSurahAudioCached, removeCachedSurahAudio } from '../lib/audioCache';
 import { loadSurahData } from '../lib/dataLoader';
 import { hapticTap, shareText } from '../lib/native';
@@ -129,7 +131,7 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
         if (initialAyah) {
           setHighlightAyah(initialAyah);
           window.setTimeout(() => {
-            ayahRefs.current[initialAyah]?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            scrollToAyah(initialAyah);
           }, 180);
           window.setTimeout(() => setHighlightAyah(null), 3200);
         } else {
@@ -191,7 +193,7 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
       audio.surahNumber === surahNumber &&
       audio.ayahNumber
     ) {
-      ayahRefs.current[audio.ayahNumber]?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      scrollToAyah(audio.ayahNumber);
     }
   }, [audio.ayahNumber, audio.isPlaying, audio.surahNumber, settings.autoScrollAudio, surahNumber]);
 
@@ -224,12 +226,56 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
     });
   };
 
+  /**
+   * Off-screen ayah cards only have an estimated height, so a long smooth scroll stops at the
+   * wrong ayah. Nearby targets glide; far ones jump and are re-aligned until the position settles.
+   */
+  function scrollToAyah(num: number) {
+    const align = (behavior: ScrollBehavior): number | null => {
+      const el = ayahRefs.current[num];
+      const box = scrollRef.current;
+      if (!el || !box) return null;
+      const before = el.getBoundingClientRect();
+      const tall = before.height > box.clientHeight;
+      el.scrollIntoView({ behavior, block: tall ? 'start' : 'center' });
+      return Math.abs(el.getBoundingClientRect().top - before.top);
+    };
+
+    const box = scrollRef.current;
+    const el = ayahRefs.current[num];
+    if (!box || !el) return;
+    const distance = Math.abs(el.getBoundingClientRect().top - box.getBoundingClientRect().top);
+    if (distance < box.clientHeight * 1.5) {
+      align('smooth');
+      return;
+    }
+
+    let steady = 0;
+    let frames = 0;
+    const settle = () => {
+      const moved = align('auto');
+      if (moved === null) return;
+      steady = moved < 1 ? steady + 1 : 0;
+      frames += 1;
+      if (steady < 3 && frames < 30) window.requestAnimationFrame(settle);
+    };
+    settle();
+  }
+
+  const toggleJump = () => {
+    void hapticTap('light');
+    setJumpVal('');
+    setJumpOpen((v) => !v);
+  };
+
   const handleJump = (e: React.FormEvent) => {
     e.preventDefault();
-    const num = Math.max(1, Math.min(surah?.ac ?? ayahs.length, Number(jumpVal) || 1));
+    const typed = Number(toLatinDigits(jumpVal).replace(/\D/g, ''));
+    if (!typed) return;
+    const num = Math.min(surah?.ac ?? ayahs.length, typed);
     setJumpOpen(false);
     setHighlightAyah(num);
-    ayahRefs.current[num]?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    scrollToAyah(num);
     const target = ayahs.find((a) => a.a === num);
     if (target) onLastReadChange(surahNumber, target.a, target.p);
     window.setTimeout(() => setHighlightAyah(null), 2600);
@@ -333,7 +379,7 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
             <button
               type="button"
               className="reader-title-block"
-              onClick={() => setJumpOpen((v) => !v)}
+              onClick={toggleJump}
             >
               <span className="reader-title-ar ar-text">{surah?.ar ?? `سورة ${surahNumber}`}</span>
               <span className="reader-title-meta ur-text">
@@ -424,6 +470,16 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
                 >
                   A+
                 </button>
+                <button
+                  type="button"
+                  className={`font-step-btn jump-open-btn sharp-box ${jumpOpen ? 'pill-active' : ''}`}
+                  onClick={toggleJump}
+                  aria-label="آیت پر جائیں"
+                  aria-expanded={jumpOpen}
+                  dir="rtl"
+                >
+                  <CornerDownLeft size={11} /> آیت پر جائیں
+                </button>
               </div>
 
               <button
@@ -463,9 +519,12 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
         <form className="jump-bar glass-popover sharp-box" onSubmit={handleJump}>
           <span className="ur-text">آیت نمبر (۱ تا {toUrduDigits(surah?.ac ?? ayahs.length)}):</span>
           <input
-            type="number"
-            min={1}
-            max={surah?.ac ?? ayahs.length}
+            type="text"
+            inputMode="numeric"
+            enterKeyHint="go"
+            autoComplete="off"
+            maxLength={3}
+            aria-label="آیت نمبر"
             value={jumpVal}
             onChange={(e) => setJumpVal(e.target.value)}
             className="jump-input sharp-box"
@@ -685,7 +744,7 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
                           </div>
                         </div>
 
-                        {/* Arabic Text (Al Qalam Quran Majeed) */}
+                        {/* Arabic Text (Hashmi Qalmi Arabic) */}
                         {(settings.displayMode === 'both' || settings.displayMode === 'arabic') && (
                           <p
                             className="ayah-arabic ar-text"
@@ -699,7 +758,7 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
                           </p>
                         )}
 
-                        {/* Urdu Translation (Jameel Noori Nastaleeq) */}
+                        {/* Urdu Translation (Hashmi Nastaleeq) */}
                         {(settings.displayMode === 'both' || settings.displayMode === 'urdu') && (
                           <p
                             className="ayah-urdu ur-text"
