@@ -114,11 +114,11 @@ export const QARIS: Qari[] = [
   },
 ];
 
-export const APP_VERSION = '2.0.4';
-export const APP_VERSION_CODE = 6;
+export const APP_VERSION = '2.0.5';
+export const APP_VERSION_CODE = 7;
 export const GITHUB_REPO = 'mrghalibspcpu/maqsood-ul-quran';
 
-/** 6 default Surahs filling Row 5 so the Favorites row is never empty. */
+/** Suggested Surahs shown in Bookmarks until the user picks favorites. */
 export const DEFAULT_FAVORITES: number[] = [32, 44, 59, 19, 78, 112];
 
 export interface ThemePalette {
@@ -265,70 +265,19 @@ export function getQariById(id: string): Qari {
   return QARIS.find((q) => q.id === id) ?? QARIS[0];
 }
 
-export function normalizeForSearch(input: string): string {
-  return input
-    .toLowerCase()
-    .replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640\u200B-\u200F\uFEFF]/g, '')
-    .replace(/[أإآٱٲٳٵ]/g, 'ا')
-    .replace(/[ىيئېۍێے]/g, 'ی')
-    .replace(/[كڪګ]/g, 'ک')
-    .replace(/[ةۃھہهۀ]/g, 'ہ')
-    .replace(/[ؤۄ]/g, 'و')
-    .replace(/[ں]/g, 'ن')
-    .replace(/الرحمان/g, 'الرحمن')
-    .replace(/رحمان/g, 'رحمن')
-    .replace(/بی\s*شک/g, 'بیشک')
-    .replace(/زکو[اۃہت]/g, 'زکو')
-    .replace(/صلو[اۃہت]/g, 'صلو')
-    .replace(/صلا[ۃہت]/g, 'صلو')
-    .replace(/حیو[اۃہت]/g, 'حیو')
-    .replace(/[.,;:!?()[\]{}"'«»﴿﴾،؛۔\-_/\\|@#]+/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
-
-export const SEARCH_TERM_ALIASES: Record<string, string[]> = {
-  مان: ['مان', 'والدہ', 'والدین'],
-  باپ: ['باپ', 'والد', 'والدین'],
-  والدین: ['والدین', 'مان'],
-  بخشش: ['بخشش', 'مغفرت', 'معاف'],
-  مغفرت: ['مغفرت', 'بخشش'],
-  جہنم: ['جہنم', 'دوزخ', 'اگ'],
-  دوزخ: ['دوزخ', 'جہنم'],
-  نماز: ['نماز', 'صلو'],
-  روزہ: ['روزہ', 'صوم', 'روزی'],
-};
-
 export const FAMOUS_SEARCH_SHORTCUTS: Array<{
   terms: string[];
   surah: number;
   ayah: number;
   labelUr: string;
 }> = [
-  { terms: ['ایت الکرسی'], surah: 2, ayah: 255, labelUr: 'آیت الکرسی' },
-  { terms: ['ایت نور'], surah: 24, ayah: 35, labelUr: 'آیت نور' },
-  { terms: ['دعای یونس', 'دعا یونس'], surah: 21, ayah: 87, labelUr: 'دعائے یونسؑ' },
-  { terms: ['ربنا اتنا'], surah: 2, ayah: 201, labelUr: 'دعائے ربنا آتنا' },
-  { terms: ['اخری ایات بقرہ'], surah: 2, ayah: 285, labelUr: 'آخری آیات البقرہ' },
-  { terms: ['فبای الاء'], surah: 55, ayah: 13, labelUr: 'فَبِأَيِّ آلَاءِ رَبِّكُمَا' },
+  { terms: ['آیت الکرسی', 'آیۃ الکرسی', 'آیت کرسی'], surah: 2, ayah: 255, labelUr: 'آیت الکرسی' },
+  { terms: ['آیت نور', 'آیت النور'], surah: 24, ayah: 35, labelUr: 'آیت نور' },
+  { terms: ['دعائے یونس', 'دعا یونس', 'آیت کریمہ'], surah: 21, ayah: 87, labelUr: 'دعائے یونسؑ' },
+  { terms: ['ربنا آتنا'], surah: 2, ayah: 201, labelUr: 'دعائے ربنا آتنا' },
+  { terms: ['آخری آیات بقرہ', 'آخری آیات البقرہ'], surah: 2, ayah: 285, labelUr: 'آخری آیات البقرہ' },
+  { terms: ['فبای آلاء'], surah: 55, ayah: 13, labelUr: 'فَبِأَيِّ آلَاءِ رَبِّكُمَا' },
 ];
-
-export function expandTokenVariants(token: string): string[] {
-  const norm = normalizeForSearch(token);
-  if (!norm) return [];
-  const out = new Set<string>([norm]);
-  const direct = SEARCH_TERM_ALIASES[token.toLowerCase()] ?? SEARCH_TERM_ALIASES[norm];
-  if (direct) {
-    direct.forEach((v) => out.add(normalizeForSearch(v)));
-  }
-  return Array.from(out).filter((v) => v.length > 0);
-}
-
-export function tokenizeSearchQuery(input: string): string[] {
-  const norm = normalizeForSearch(input);
-  if (!norm) return [];
-  return norm.split(' ').filter((t) => t.length > 0);
-}
 
 export function toTanzilAudioAyahId(surah: number, ayah: number, dbGlobalId: number): number {
   if (surah === 1) {

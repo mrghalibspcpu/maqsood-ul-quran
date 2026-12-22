@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { WALLPAPERS } from './lib/constants';
-import { loadMetaBundle, loadPreparedSearchIndex } from './lib/dataLoader';
+import { loadMetaBundle, loadSearchEngine } from './lib/dataLoader';
 import { extractPaletteFromImage } from './lib/themeColor';
 import {
   configureNativeChrome,
@@ -9,7 +9,6 @@ import {
   type UpdateDownloadEvent,
 } from './lib/native';
 import {
-  buildVisibleFavorites,
   loadBookmarks,
   loadLastRead,
   loadNotes,
@@ -48,7 +47,7 @@ import type {
   SurahMeta,
 } from './types/quran';
 
-type ModalType = 'search' | 'index' | 'bookmarks' | 'favorites' | 'settings' | null;
+type ModalType = 'search' | 'index' | 'bookmarks' | 'settings' | null;
 
 const SPEEDS = [0.75, 1, 1.25, 1.5];
 
@@ -65,7 +64,6 @@ export const App: React.FC = () => {
     displayMode: 'both',
   }));
   const [userFavorites, setUserFavorites] = useState<number[]>(() => loadUserFavorites());
-  const favorites = React.useMemo(() => buildVisibleFavorites(userFavorites), [userFavorites]);
   const [bookmarks, setBookmarks] = useState<Bookmark[]>(() => loadBookmarks());
   const [notes, setNotes] = useState<Record<string, AyahNote>>(() => loadNotes());
   const [lastRead, setLastRead] = useState<LastRead | null>(() => loadLastRead());
@@ -74,6 +72,9 @@ export const App: React.FC = () => {
 
   const [readerTarget, setReaderTarget] = useState<{ surah: number; ayah?: number } | null>(null);
   const [activeModal, setActiveModal] = useState<ModalType>(null);
+  // Reader opened from a search result: going back returns to those results
+  const [openedFromSearch, setOpenedFromSearch] = useState(false);
+  const [resumeSearch, setResumeSearch] = useState(false);
   const [updateInfo, setUpdateInfo] = useState<AppUpdateInfo | null>(null);
   const [showUpdateModal, setShowUpdateModal] = useState(false);
   const [showExitConfirm, setShowExitConfirm] = useState(false);
@@ -98,16 +99,24 @@ export const App: React.FC = () => {
   // Load Quran metadata, configure native bars, pre-warm search index, & check for updates
   useEffect(() => {
     void configureNativeChrome();
-    loadMetaBundle()
-      .then((bundle) => {
+    // Keep the splash until the Hashmi fonts are ready so text never flashes in a fallback font
+    const fontsReady = Promise.race([
+      Promise.all([
+        document.fonts.load("20px 'Hashmi Nastaleeq'", 'قرآن'),
+        document.fonts.load("20px 'Hashmi Qalmi Arabic'", 'قرآن'),
+      ]).catch(() => undefined),
+      new Promise((resolve) => window.setTimeout(resolve, 4000)),
+    ]);
+    Promise.all([loadMetaBundle(), fontsReady])
+      .then(([bundle]) => {
         setSurahs(bundle.surahs);
         setMetadata(bundle.metadata);
         setSajdahs(bundle.sajdahs);
         setReady(true);
 
-        // Pre-warm normalized 6,236-ayah search index in idle time for instant flash-speed search
+        // Build the 6,236-ayah search index in the background so the first search is instant
         window.setTimeout(() => {
-          loadPreparedSearchIndex().catch(() => {});
+          loadSearchEngine().catch(() => {});
         }, 700);
 
         // Silent background check for newer APK release on GitHub Releases
@@ -197,6 +206,15 @@ export const App: React.FC = () => {
     return undefined;
   }, [settings.customWallpaper, settings.glassLevel, settings.wallpaper]);
 
+  const closeReader = useCallback(() => {
+    setReaderTarget(null);
+    if (openedFromSearch) {
+      setOpenedFromSearch(false);
+      setResumeSearch(true);
+      setActiveModal('search');
+    }
+  }, [openedFromSearch]);
+
   // Handle Android hardware back button gracefully with Exit Confirmation!
   useEffect(() => {
     return registerBackButton(() => {
@@ -213,13 +231,13 @@ export const App: React.FC = () => {
         return true;
       }
       if (readerTarget) {
-        setReaderTarget(null);
+        closeReader();
         return true;
       }
       setShowExitConfirm(true);
       return true;
     });
-  }, [activeModal, readerTarget, showExitConfirm, showUpdateModal]);
+  }, [activeModal, closeReader, readerTarget, showExitConfirm, showUpdateModal]);
 
   const updateSettings = useCallback((patch: Partial<AppSettings>) => {
     setSettings((prev) => {
@@ -231,6 +249,7 @@ export const App: React.FC = () => {
 
   const openSurah = useCallback((surahNumber: number, ayahNumber?: number) => {
     setActiveModal(null);
+    setOpenedFromSearch(false);
     setReaderTarget({ surah: surahNumber, ayah: ayahNumber });
     const nextStats = recordSurahOpen(surahNumber);
     setStats(nextStats);
@@ -260,14 +279,14 @@ export const App: React.FC = () => {
     (surahNumber: number) => {
       setUserFavorites((prev) => {
         const exists = prev.includes(surahNumber);
-        // Put newly pinned favorites FIRST so they visibly replace 1 default Surah in Row 5!
+        // Newest favorite first
         const next = exists ? prev.filter((n) => n !== surahNumber) : [surahNumber, ...prev];
         saveFavorites(next);
         const sm = surahs.find((s) => s.n === surahNumber);
         notify(
           exists
             ? `${sm?.ur ?? 'سورۃ'} پسندیدہ سے ہٹائی گئی`
-            : `${sm?.ur ?? 'سورۃ'} پسندیدہ میں شامل (ڈیفالٹ تبدیل)`,
+            : `${sm?.ur ?? 'سورۃ'} پسندیدہ میں شامل ہو گئی`,
         );
         return next;
       });
@@ -438,7 +457,7 @@ export const App: React.FC = () => {
             bookmarks={bookmarks}
             notes={notes}
             audio={audio}
-            onBack={() => setReaderTarget(null)}
+            onBack={closeReader}
             onOpenSurah={openSurah}
             onToggleFavorite={toggleFavorite}
             onToggleBookmark={toggleBookmark}
@@ -451,7 +470,6 @@ export const App: React.FC = () => {
         ) : (
           <HomeView
             surahs={surahs}
-            favorites={favorites}
             userFavorites={userFavorites}
             bookmarksCount={bookmarks.length}
             lastRead={lastRead}
@@ -465,8 +483,10 @@ export const App: React.FC = () => {
             onCycleSpeed={cycleSpeed}
             onOpenSurah={openSurah}
             onToggleFavorite={toggleFavorite}
-            onOpenFavoritesPicker={() => setActiveModal('favorites')}
-            onOpenSearch={() => setActiveModal('search')}
+            onOpenSearch={() => {
+              setResumeSearch(false);
+              setActiveModal('search');
+            }}
             onOpenBookmarks={() => setActiveModal('bookmarks')}
             onOpenIndex={() => setActiveModal('index')}
             onOpenSettings={() => setActiveModal('settings')}
@@ -482,7 +502,11 @@ export const App: React.FC = () => {
             recentSearches={recentSearches}
             onAddRecent={addRecentSearch}
             onClearRecent={clearRecentSearches}
-            onSelectResult={(s, a) => openSurah(s, a)}
+            resume={resumeSearch}
+            onSelectResult={(s, a) => {
+              openSurah(s, a);
+              setOpenedFromSearch(true);
+            }}
             onPlayResult={(s, a) => {
               setActiveModal(null);
               void audio.selectSurah(s, true, a);
@@ -508,9 +532,8 @@ export const App: React.FC = () => {
           />
         )}
 
-        {ready && (activeModal === 'bookmarks' || activeModal === 'favorites') && (
+        {ready && activeModal === 'bookmarks' && (
           <BookmarksModal
-            initialTab={activeModal === 'favorites' ? 'favorites' : 'bookmarks'}
             surahs={surahs}
             bookmarks={bookmarks}
             notes={notes}
@@ -519,6 +542,11 @@ export const App: React.FC = () => {
             onRemoveBookmark={removeBookmarkByKey}
             onDeleteNote={deleteNoteByKey}
             onToggleFavorite={toggleFavorite}
+            onPlaySurah={(s) => {
+              setActiveModal(null);
+              void audio.selectSurah(s, true, 1);
+              notify('تلاوت شروع کی گئی');
+            }}
             onClose={() => setActiveModal(null)}
           />
         )}

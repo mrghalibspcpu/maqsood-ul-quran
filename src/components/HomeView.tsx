@@ -16,8 +16,7 @@ import { PlayerCard } from './PlayerCard';
 
 interface HomeViewProps {
   surahs: SurahMeta[];
-  favorites: number[]; // Always 6+ visible Surahs (user favorites + defaults)
-  userFavorites: number[]; // Explicit user-pinned favorites
+  userFavorites: number[];
   bookmarksCount: number;
   lastRead: LastRead | null;
   audio: AudioPlayerState;
@@ -27,7 +26,6 @@ interface HomeViewProps {
   onCycleSpeed: () => void;
   onOpenSurah: (surahNumber: number, ayahNumber?: number) => void;
   onToggleFavorite: (surahNumber: number) => void;
-  onOpenFavoritesPicker: () => void;
   onOpenSearch: () => void;
   onOpenBookmarks: () => void;
   onOpenIndex: () => void;
@@ -37,7 +35,6 @@ interface HomeViewProps {
 
 export const HomeView: React.FC<HomeViewProps> = ({
   surahs,
-  favorites,
   userFavorites,
   bookmarksCount,
   lastRead,
@@ -112,14 +109,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
     () => surahs.find((s) => s.n === audio.surahNumber),
     [surahs, audio.surahNumber],
   );
-  const favoriteSurahs = useMemo(
-    () =>
-      favorites
-        .map((num) => surahs.find((s) => s.n === num))
-        .filter((s): s is SurahMeta => Boolean(s)),
-    [favorites, surahs],
-  );
-
   const handleCardPress = (surahNum: number, ayahNum?: number) => {
     void hapticTap('light');
     onOpenSurah(surahNum, ayahNum);
@@ -139,7 +128,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         onOpenReader={onOpenSurah}
       />
 
-      {/* Lower Home Interface (Rows 2–7) — Auto-blurs after 2s of active playing! */}
+      {/* Lower Home Interface (Rows 2–6) — Auto-blurs after 2s of active playing! */}
       <div
         className={`home-lower-area ${lowerBlurred ? 'lower-blurred' : ''}`}
         onPointerDownCapture={handleLowerInteraction}
@@ -255,35 +244,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           })}
         </div>
 
-        {/* Row 5 — Favorites Surahs (ALWAYS 6+ filled! User favorites replace defaults seamlessly) */}
-        <div className="bubble-row scroll-x" dir="ltr" aria-label="پسندیدہ سورتیں">
-          {favoriteSurahs.map((s) => {
-            const isUserPinned = userFavorites.includes(s.n);
-            return (
-              <button
-                key={s.n}
-                type="button"
-                className={`glass-bubble bubble-fav ${isUserPinned ? 'bubble-user-pinned' : ''}`}
-                onClick={() => handleCardPress(s.n)}
-                onContextMenu={(e) => {
-                  e.preventDefault();
-                  void hapticTap('medium');
-                  onToggleFavorite(s.n);
-                }}
-              >
-                {isUserPinned && (
-                  <span className="bubble-fav-dot">
-                    <Heart size={8} fill="currentColor" />
-                  </span>
-                )}
-                <span className="bubble-num">{toUrduDigits(s.n)}</span>
-                <span className="bubble-name ar-text">{s.arShort}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Row 6 — Sharp-Cornered Glass Search Bar */}
+        {/* Row 5 — Sharp-Cornered Glass Search Bar */}
         <button
           type="button"
           className="glass-search-bar sharp-box"
@@ -302,7 +263,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           </span>
         </button>
 
-        {/* Row 7 — 4 Large Tightly-Spaced Hexagonal Glass Buttons */}
+        {/* Row 6 — 4 Large Tightly-Spaced Hexagonal Glass Buttons */}
         <nav className="hex-row" aria-label="فوری بٹنز" dir="ltr">
           <GlassHexButton
             icon={<Settings size={19} />}

@@ -5,7 +5,15 @@ on:
     branches:
       - main
       - 'arena/**'
+  # A pull request can read the signing-key cache of its base branch; a push to a brand-new
+  # branch cannot. Release a new branch by opening a pull request against the previous one.
+  pull_request:
   workflow_dispatch:
+    inputs:
+      new_signing_key:
+        description: 'Create a NEW signing key (existing installs can then no longer update)'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -19,19 +27,50 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      # Restore persistent signing keystore so all future versions (v2.0.1+)
+      # share the EXACT same certificate and update cleanly in-place!
+      # If GitHub Secrets (KEYSTORE_BASE64, etc.) are configured, those take priority.
+      - name: Restore persistent signing keystore from cache
+        id: keystore_cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/maqsood-signing
+          key: maqsood-release-signing-key-v1
+
+      # Never sign with a different key by accident: phones would refuse the update.
+      - name: Check that the signing key is available
+        id: signing
+        env:
+          HAS_SECRET: ${{ secrets.KEYSTORE_BASE64 != '' }}
+          KEY_RESTORED: ${{ steps.keystore_cache.outputs.cache-hit == 'true' }}
+          NEW_KEY: ${{ inputs.new_signing_key == true }}
+        run: |
+          VERSION="$(node -p "require('./package.json').version")"
+          echo "APK_VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "APK_FILE=Maqsood-ul-Quran-v$VERSION.apk" >> "$GITHUB_ENV"
+          if [ "$HAS_SECRET" = true ] || [ "$KEY_RESTORED" = true ] || [ "$NEW_KEY" = true ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::No APK built: this branch cannot read the release signing key. Open a pull request against the branch that holds it."
+          fi
+
       - name: Set up Node.js 22
+        if: steps.signing.outputs.ready == 'true'
         uses: actions/setup-node@v4
         with:
           node-version: '22'
           cache: 'npm'
 
       - name: Set up Java 21 (Temurin)
+        if: steps.signing.outputs.ready == 'true'
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
           java-version: '21'
 
       - name: Configure preinstalled Android SDK 35
+        if: steps.signing.outputs.ready == 'true'
         run: |
           SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           echo "Using Android SDK at: $SDK_DIR"
@@ -55,28 +94,23 @@ jobs:
           fi
 
       - name: Install npm dependencies
+        if: steps.signing.outputs.ready == 'true'
         run: npm ci
 
       - name: Build web assets
+        if: steps.signing.outputs.ready == 'true'
         run: npm run build
 
       - name: Sync Capacitor Android project
+        if: steps.signing.outputs.ready == 'true'
         run: npx cap sync android
 
       - name: Ensure gradlew is executable
+        if: steps.signing.outputs.ready == 'true'
         run: chmod +x android/gradlew
 
-      # Restore persistent signing keystore so all future versions (v2.0.1+)
-      # share the EXACT same certificate and update cleanly in-place!
-      # If GitHub Secrets (KEYSTORE_BASE64, etc.) are configured, those take priority.
-      - name: Restore persistent signing keystore from cache
-        id: keystore_cache
-        uses: actions/cache@v4
-        with:
-          path: ${{ runner.temp }}/maqsood-signing
-          key: maqsood-release-signing-key-v1
-
       - name: Prepare persistent release signing keystore
+        if: steps.signing.outputs.ready == 'true'
         env:
           SECRET_KS_B64: ${{ secrets.KEYSTORE_BASE64 }}
           SECRET_KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
@@ -112,6 +146,7 @@ jobs:
           fi
 
       - name: Build signed Release APK
+        if: steps.signing.outputs.ready == 'true'
         working-directory: android
         run: |
           set -o pipefail
@@ -122,29 +157,50 @@ jobs:
           }
 
       - name: Verify and rename APK
+        if: steps.signing.outputs.ready == 'true'
         run: |
           APK_SRC="android/app/build/outputs/apk/release/app-release.apk"
           test -f "$APK_SRC"
-          cp "$APK_SRC" "Maqsood-ul-Quran-v2.0.4.apk"
-          ls -lh "Maqsood-ul-Quran-v2.0.4.apk"
+          cp "$APK_SRC" "$APK_FILE"
+          ls -lh "$APK_FILE"
           BUILD_TOOLS_DIR="$(ls -d "$ANDROID_HOME/build-tools/"* | sort -V | tail -n 1)"
-          "$BUILD_TOOLS_DIR/apksigner" verify --print-certs "Maqsood-ul-Quran-v2.0.4.apk"
+          "$BUILD_TOOLS_DIR/apksigner" verify --print-certs "$APK_FILE"
 
-      - name: Upload APK artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: Maqsood-ul-Quran-v2.0.4-APK
-          path: Maqsood-ul-Quran-v2.0.4.apk
-          retention-days: 90
-
-      - name: Publish ready-to-install APK Release
+      # The new APK only installs over the current one if both carry the same certificate.
+      - name: Confirm same certificate as the current release
+        if: steps.signing.outputs.ready == 'true' && inputs.new_signing_key != true
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          TAG="maqsood-ul-quran-v2.0.4"
+          APKSIGNER="$(ls -d "$ANDROID_HOME/build-tools/"* | sort -V | tail -n 1)/apksigner"
+          cert() { "$APKSIGNER" verify --print-certs "$1" | grep -m1 'certificate SHA-256 digest' | awk '{print $NF}'; }
+          mkdir -p /tmp/current
+          gh release download --pattern '*.apk' --dir /tmp/current
+          OLD="$(cert "$(ls /tmp/current/*.apk | head -n 1)")"
+          NEW="$(cert "$APK_FILE")"
+          if [ -z "$NEW" ] || [ "$OLD" != "$NEW" ]; then
+            echo "::error::Signing certificate changed ($OLD -> $NEW); this APK would not update existing installs."
+            exit 1
+          fi
+          echo "::notice::Same certificate as the current release: $NEW"
+
+      - name: Upload APK artifact
+        if: steps.signing.outputs.ready == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Maqsood-ul-Quran-v${{ env.APK_VERSION }}-APK
+          path: ${{ env.APK_FILE }}
+          retention-days: 90
+
+      - name: Publish ready-to-install APK Release
+        if: steps.signing.outputs.ready == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="maqsood-ul-quran-v$APK_VERSION"
           gh release delete "$TAG" --yes --cleanup-tag || true
-          gh release create "$TAG" "Maqsood-ul-Quran-v2.0.4.apk" \
-            --target "${{ github.sha }}" \
-            --title "Maqsood ul Quran v2.0.4 (Android APK)" \
-            --notes "Ready-to-install signed Android APK v2.0.4 for **Maqsood ul Quran** (مقصود القرآن) — removed 6 non-working reciters (10 working Qaris remain with automatic fallback to Mishary), removed نیلا سمندر wallpaper from repo & app, much larger Arabic matan & Urdu tarjuma sizing inside Listening Container (absolute مکمل button so zero dead top gap!), 2% lower-area focus blur with true single-tap wake shield (zero accidental click-through!), bigger Surah names & Hex button labels, and complete Durood Shareef (وآل محمد) in Tasbeeh. Signed with persistent keystore for seamless in-place updating!" \
+          gh release create "$TAG" "$APK_FILE" \
+            --target "${{ github.event.pull_request.head.sha || github.sha }}" \
+            --title "Maqsood ul Quran v$APK_VERSION (Android APK)" \
+            --notes-file RELEASE_NOTES.md \
             --latest

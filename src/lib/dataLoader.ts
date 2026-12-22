@@ -1,20 +1,10 @@
-import { normalizeForSearch } from './constants';
+import { buildSearchEngine, type SearchEngine } from './search';
 import type { CorrectionItem, MetaBundle, ParasBundle, SearchIndexTuple, SurahData } from '../types/quran';
-
-export interface PreparedSearchRow {
-  surah: number;
-  ayah: number;
-  para: number;
-  ar: string;
-  ur: string;
-  arNorm: string;
-  urNorm: string;
-}
 
 let metaPromise: Promise<MetaBundle> | null = null;
 let parasPromise: Promise<ParasBundle> | null = null;
 let searchPromise: Promise<SearchIndexTuple[]> | null = null;
-let preparedSearchPromise: Promise<PreparedSearchRow[]> | null = null;
+let enginePromise: Promise<SearchEngine> | null = null;
 let correctionsPromise: Promise<CorrectionItem[]> | null = null;
 const surahCache = new Map<number, SurahData>();
 
@@ -59,29 +49,20 @@ export async function loadSearchIndex(): Promise<SearchIndexTuple[]> {
 }
 
 /**
- * Loads and pre-normalizes all 6,236 ayahs ONCE in memory so
- * every subsequent search runs in ~2-5ms with zero typing lag.
+ * Builds the in-memory search engine ONCE (all 6,236 ayahs) and reuses it.
+ * A failed load is not remembered, so the next attempt starts fresh.
  */
-export async function loadPreparedSearchIndex(): Promise<PreparedSearchRow[]> {
-  if (!preparedSearchPromise) {
-    preparedSearchPromise = loadSearchIndex().then((rows) => {
-      const prepared = new Array<PreparedSearchRow>(rows.length);
-      for (let i = 0; i < rows.length; i++) {
-        const [surah, ayah, para, ar, ur] = rows[i];
-        prepared[i] = {
-          surah,
-          ayah,
-          para,
-          ar,
-          ur,
-          arNorm: normalizeForSearch(ar),
-          urNorm: normalizeForSearch(ur),
-        };
-      }
-      return prepared;
-    });
+export async function loadSearchEngine(): Promise<SearchEngine> {
+  if (!enginePromise) {
+    enginePromise = loadSearchIndex()
+      .then(buildSearchEngine)
+      .catch((err) => {
+        searchPromise = null;
+        enginePromise = null;
+        throw err;
+      });
   }
-  return preparedSearchPromise;
+  return enginePromise;
 }
 
 export async function loadCorrections(): Promise<CorrectionItem[]> {

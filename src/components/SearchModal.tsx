@@ -1,28 +1,40 @@
-import React, { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   BookOpen,
   Clock,
+  CornerDownLeft,
   Loader2,
   Play,
+  RotateCcw,
   Search,
   Sparkles,
   Trash2,
   X,
 } from 'lucide-react';
+import { FAMOUS_SEARCH_SHORTCUTS, toUrduDigits } from '../lib/constants';
+import { loadSearchEngine } from '../lib/dataLoader';
 import {
-  FAMOUS_SEARCH_SHORTCUTS,
-  expandTokenVariants,
-  normalizeForSearch,
-  toUrduDigits,
-  tokenizeSearchQuery,
-} from '../lib/constants';
-import { loadPreparedSearchIndex, type PreparedSearchRow } from '../lib/dataLoader';
+  highlightParts,
+  isRomanQuery,
+  normalizePhrase,
+  parseReference,
+  relatedTopics,
+  searchAyahs,
+  searchSurahs,
+  spellingSuggestions,
+  type SearchEngine,
+  type SearchHit,
+  type SearchLang,
+  type SearchOutcome,
+} from '../lib/search';
 import type { SajdahInfo, SurahMeta } from '../types/quran';
 
 interface SearchModalProps {
   surahs: SurahMeta[];
   sajdahs: SajdahInfo[];
   recentSearches: string[];
+  /** Restore the previous query, results and scroll position (coming back from the reader). */
+  resume: boolean;
   onAddRecent: (q: string) => void;
   onClearRecent: () => void;
   onSelectResult: (surah: number, ayah?: number) => void;
@@ -32,331 +44,335 @@ interface SearchModalProps {
 
 type SearchTab = 'all' | 'urdu' | 'arabic' | 'surahs' | 'sajdah';
 
-interface ScoredHit {
-  row: PreparedSearchRow;
-  score: number;
-  matchedCount: number;
-  isPartial: boolean;
-}
-
+const PAGE = 30;
 const QUICK_URDU_TOPICS = ['رحمت', 'صبر', 'نماز', 'جنت', 'توبہ', 'شکر', 'دعا', 'والدین', 'رزق', 'مغفرت'];
+const TABS: Array<{ id: SearchTab; label: string }> = [
+  { id: 'all', label: 'سب' },
+  { id: 'urdu', label: 'اردو' },
+  { id: 'arabic', label: 'عربی' },
+  { id: 'surahs', label: 'سورتیں' },
+  { id: 'sajdah', label: 'سجدہ' },
+];
+const TAB_LANGS: Record<SearchTab, SearchLang[]> = {
+  all: ['ur', 'ar'],
+  urdu: ['ur'],
+  arabic: ['ar'],
+  surahs: [],
+  sajdah: ['ur', 'ar'],
+};
+const SHORTCUTS = FAMOUS_SEARCH_SHORTCUTS.map((sc) => ({ ...sc, terms: sc.terms.map(normalizePhrase) }));
 
-function escapeRegex(s: string): string {
-  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+interface SearchSession {
+  query: string;
+  tab: SearchTab;
+  surahFilter: number;
+  exactPhrase: boolean;
+  limit: number;
+  showRelated: boolean;
+  scrollTop: number;
 }
 
-function renderHighlighted(text: string, terms: string[]): React.ReactNode {
-  if (terms.length === 0) return text;
-  const unique = Array.from(
-    new Set(terms.map((t) => t.trim()).filter((t) => t.length >= 2)),
-  ).slice(0, 8);
-  if (unique.length === 0) return text;
-  try {
-    const pattern = new RegExp(`(${unique.map(escapeRegex).join('|')})`, 'gi');
-    const parts = text.split(pattern);
-    if (parts.length <= 1) return text;
-    return parts.map((part, idx) =>
-      idx % 2 === 1 ? (
-        <mark key={idx} className="search-hl">
-          {part}
+const FRESH_SESSION: SearchSession = {
+  query: '',
+  tab: 'all',
+  surahFilter: 0,
+  exactPhrase: false,
+  limit: PAGE,
+  showRelated: false,
+  scrollTop: 0,
+};
+let lastSession: SearchSession = FRESH_SESSION;
+
+const Highlighted: React.FC<{ engine: SearchEngine; lang: SearchLang; text: string; matched: Set<number> }> = ({
+  engine,
+  lang,
+  text,
+  matched,
+}) => (
+  <>
+    {highlightParts(engine, lang, text, matched).map((part, i) =>
+      part.hit ? (
+        <mark key={i} className="search-hl">
+          {part.text}
         </mark>
       ) : (
-        part
+        <React.Fragment key={i}>{part.text}</React.Fragment>
       ),
-    );
-  } catch {
-    return text;
-  }
+    )}
+  </>
+);
+
+interface AyahResultProps {
+  hit: SearchHit;
+  engine: SearchEngine;
+  matched: SearchOutcome['matched'];
+  surah?: SurahMeta;
+  onOpen: (surah: number, ayah: number) => void;
+  onPlay: (surah: number, ayah: number) => void;
 }
+
+const AyahResult = React.memo<AyahResultProps>(({ hit: { row }, engine, matched, surah, onOpen, onPlay }) => (
+  <article className="studio-result-card sharp-box glass-panel-soft">
+    <button type="button" className="studio-res-body" onClick={() => onOpen(row.surah, row.ayah)}>
+      <span className="studio-res-head">
+        <span className="result-ref ur-text">
+          {surah?.ur} • آیت {toUrduDigits(row.ayah)} • پارہ {toUrduDigits(row.para)}
+        </span>
+        <span className="ayah-num-badge sharp-box" dir="ltr">
+          {toUrduDigits(row.surah)}:{toUrduDigits(row.ayah)}
+        </span>
+      </span>
+      <span className="result-ar ar-text">
+        <Highlighted engine={engine} lang="ar" text={row.ar} matched={matched.ar} />
+      </span>
+      <span className="result-ur ur-text">
+        <Highlighted engine={engine} lang="ur" text={row.ur} matched={matched.ur} />
+      </span>
+    </button>
+    <div className="studio-res-actions">
+      <button type="button" className="res-act-btn sharp-box ur-text" onClick={() => onOpen(row.surah, row.ayah)}>
+        <BookOpen size={12} /> مطالعہ کریں
+      </button>
+      <button type="button" className="res-act-btn sharp-box ur-text" onClick={() => onPlay(row.surah, row.ayah)}>
+        <Play size={12} /> یہاں سے سنیں
+      </button>
+    </div>
+  </article>
+));
+AyahResult.displayName = 'AyahResult';
 
 export const SearchModal: React.FC<SearchModalProps> = ({
   surahs,
   sajdahs,
   recentSearches,
+  resume,
   onAddRecent,
   onClearRecent,
   onSelectResult,
   onPlayResult,
   onClose,
 }) => {
+  const [initial] = useState<SearchSession>(() => (resume ? lastSession : FRESH_SESSION));
   const inputRef = useRef<HTMLInputElement | null>(null);
-  const [query, setQuery] = useState('');
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const moreRef = useRef<HTMLButtonElement | null>(null);
+  const [query, setQuery] = useState(initial.query);
   const deferredQuery = useDeferredValue(query);
-  const [tab, setTab] = useState<SearchTab>('all');
-  const [surahFilter, setSurahFilter] = useState<number>(0);
-  const [exactPhrase, setExactPhrase] = useState(false);
-  const [limit, setLimit] = useState(60);
-  const [indexData, setIndexData] = useState<PreparedSearchRow[] | null>(null);
-  const [loadingIndex, setLoadingIndex] = useState(false);
+  const [tab, setTab] = useState<SearchTab>(initial.tab);
+  const [surahFilter, setSurahFilter] = useState(initial.surahFilter);
+  const [exactPhrase, setExactPhrase] = useState(initial.exactPhrase);
+  const [limit, setLimit] = useState(initial.limit);
+  const [showRelated, setShowRelated] = useState(initial.showRelated);
+  const [engine, setEngine] = useState<SearchEngine | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let active = true;
-    setLoadingIndex(true);
-    loadPreparedSearchIndex()
-      .then((rows) => {
-        if (!active) return;
-        setIndexData(rows);
-        setLoadingIndex(false);
-      })
-      .catch(() => {
-        if (active) setLoadingIndex(false);
-      });
+    setLoadFailed(false);
+    loadSearchEngine()
+      .then((e) => active && setEngine(e))
+      .catch(() => active && setLoadFailed(true));
     return () => {
       active = false;
     };
-  }, []);
+  }, [attempt]);
 
-  // Safe delayed focus so Android WebView always opens keyboard & accepts typing cleanly
+  // Slightly delayed so Android WebView reliably opens the keyboard
   useEffect(() => {
-    const t = window.setTimeout(() => {
-      inputRef.current?.focus();
-    }, 80);
+    if (resume) return;
+    const t = window.setTimeout(() => inputRef.current?.focus(), 80);
     return () => window.clearTimeout(t);
-  }, []);
+  }, [resume]);
 
+  // Every new search starts from the first result
+  const searchKey = `${deferredQuery.trim()}|${tab}|${surahFilter}|${exactPhrase}`;
+  const lastKeyRef = useRef(searchKey);
   useEffect(() => {
-    setLimit(60);
-  }, [deferredQuery, tab, surahFilter, exactPhrase]);
+    if (lastKeyRef.current === searchKey) return;
+    lastKeyRef.current = searchKey;
+    setLimit(PAGE);
+    setShowRelated(false);
+    scrollRef.current?.scrollTo({ top: 0 });
+  }, [searchKey]);
 
-  const surahMap = useMemo(() => {
-    const m = new Map<number, SurahMeta>();
-    surahs.forEach((s) => m.set(s.n, s));
-    return m;
-  }, [surahs]);
+  // Remember everything so returning from the reader continues right here
+  useEffect(() => {
+    lastSession = { ...lastSession, query, tab, surahFilter, exactPhrase, limit, showRelated };
+  }, [exactPhrase, limit, query, showRelated, surahFilter, tab]);
+
+  const restoredRef = useRef(!resume);
+  useLayoutEffect(() => {
+    if (restoredRef.current || !engine) return;
+    restoredRef.current = true;
+    scrollRef.current?.scrollTo({ top: initial.scrollTop });
+  }, [engine, initial.scrollTop]);
+
+  const surahMap = useMemo(() => new Map(surahs.map((s) => [s.n, s])), [surahs]);
 
   const trimmed = deferredQuery.trim();
-  const normQuery = useMemo(() => normalizeForSearch(trimmed), [trimmed]);
-  const rawTokens = useMemo(() => tokenizeSearchQuery(trimmed), [trimmed]);
+  const roman = isRomanQuery(trimmed);
 
-  // Urdu/Arabic synonym variant expansion (NO Roman Urdu here — Roman is ONLY for Surah names!)
-  const tokenGroups = useMemo(
-    () => rawTokens.map((tk) => expandTokenVariants(tk)),
-    [rawTokens],
+  const reference = useMemo(
+    () => (trimmed ? parseReference(trimmed, surahs, engine) : null),
+    [engine, surahs, trimmed],
   );
 
-  // Highlight terms include raw typed words + expanded Urdu/Arabic variants
-  const highlightTerms = useMemo(() => {
-    const set = new Set<string>();
-    trimmed.split(/\s+/).forEach((w) => {
-      if (w.length >= 2) set.add(w);
+  const shortcuts = useMemo(() => {
+    const q = trimmed && !roman ? normalizePhrase(trimmed) : '';
+    if (!q) return [];
+    return SHORTCUTS.filter((sc) => sc.terms.some((t) => t === q || (q.length >= 5 && t.startsWith(q))));
+  }, [roman, trimmed]);
+
+  const surahMatches = useMemo(() => (trimmed ? searchSurahs(surahs, trimmed) : []), [surahs, trimmed]);
+
+  const outcome = useMemo<SearchOutcome | null>(() => {
+    if (!engine || !trimmed || roman || tab === 'surahs' || /^[\d۰-۹٠-٩\s:.,،/-]+$/.test(trimmed)) return null;
+    return searchAyahs(engine, trimmed, {
+      langs: TAB_LANGS[tab],
+      surah: tab === 'sajdah' ? 0 : surahFilter,
+      phraseOnly: exactPhrase,
     });
-    tokenGroups.forEach((grp) => grp.forEach((v) => set.add(v)));
-    return Array.from(set);
-  }, [tokenGroups, trimmed]);
+  }, [engine, exactPhrase, roman, surahFilter, tab, trimmed]);
 
-  // Direct Surah:Ayah reference jump (e.g. 2:255, 56 10, 36-12)
-  const directRef = useMemo(() => {
-    const m = trimmed.match(/^(\d{1,3})\s*[:\-/\s]\s*(\d{1,3})$/);
-    if (!m) return null;
-    const s = Number(m[1]);
-    const a = Number(m[2]);
-    const meta = surahMap.get(s);
-    if (!meta || a < 1 || a > meta.ac) return null;
-    return { surah: s, ayah: a, meta };
-  }, [surahMap, trimmed]);
+  const topics = useMemo(
+    () => (engine && trimmed && !roman ? relatedTopics(engine, trimmed) : []),
+    [engine, roman, trimmed],
+  );
 
-  // Urdu-only famous phrase shortcut lookup (e.g. آیت الکرسی -> 2:255)
-  const aliasShortcutHits = useMemo(() => {
-    if (!normQuery || /^[a-z0-9\s]+$/i.test(trimmed)) return [];
-    return FAMOUS_SEARCH_SHORTCUTS.filter((sc) =>
-      sc.terms.some((t) => t === normQuery || (normQuery.length >= 4 && t.includes(normQuery))),
+  const totalHits = outcome?.hits.length ?? 0;
+  const relatedHits = outcome?.related ?? [];
+  const visibleHits = useMemo(() => {
+    if (!outcome) return [];
+    return (showRelated ? [...outcome.hits, ...outcome.related] : outcome.hits).slice(0, limit);
+  }, [limit, outcome, showRelated]);
+  const available = totalHits + (showRelated ? relatedHits.length : 0);
+
+  const suggestions = useMemo(
+    () =>
+      engine && outcome && (totalHits === 0 || outcome.loose)
+        ? spellingSuggestions(engine, trimmed, TAB_LANGS[tab])
+        : [],
+    [engine, outcome, tab, totalHits, trimmed],
+  );
+
+  const visibleSajdahs = useMemo(() => {
+    if (!trimmed) return sajdahs;
+    if (/^\d+$/.test(trimmed)) return sajdahs.filter((sj) => sj.sajdahNumber === Number(trimmed));
+    const found = new Set(
+      [...(outcome?.hits ?? []), ...(outcome?.related ?? [])].map((h) => `${h.row.surah}:${h.row.ayah}`),
     );
-  }, [normQuery, trimmed]);
+    const named = new Set(surahMatches.map((s) => s.n));
+    return sajdahs.filter((sj) => found.has(`${sj.surah}:${sj.ayah}`) || named.has(sj.surah));
+  }, [outcome, sajdahs, surahMatches, trimmed]);
 
-  // Surah matches (keeps Roman / English Surah name lookup!)
-  const surahMatches = useMemo(() => {
-    if (!trimmed) return [];
-    const numMatch = /^\d+$/.test(trimmed) ? Number(trimmed) : null;
-    const rawLower = trimmed.toLowerCase();
-    return surahs.filter((s) => {
-      if (surahFilter > 0 && s.n !== surahFilter) return false;
-      if (numMatch !== null && s.n === numMatch) return true;
-      if (normQuery && normalizeForSearch(s.ur).includes(normQuery)) return true;
-      if (normQuery && normalizeForSearch(s.ar).includes(normQuery)) return true;
-      if (s.roman.toLowerCase().includes(rawLower)) return true;
-      if (s.aliases.toLowerCase().includes(rawLower)) return true;
-      return false;
-    });
-  }, [normQuery, surahFilter, surahs, trimmed]);
+  // Load the next results automatically while scrolling
+  useEffect(() => {
+    const el = moreRef.current;
+    if (!el || !('IntersectionObserver' in window)) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) setLimit((n) => n + PAGE);
+      },
+      { root: scrollRef.current, rootMargin: '500px 0px' },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [available, visibleHits.length]);
 
-  // Full 6,236-ayah Quran scan (Arabic matan + Urdu tarjuma — raw + normalized!)
-  const { hits, totalHits, showingPartial } = useMemo(() => {
-    const isAsciiOnly = /^[a-z\s]+$/i.test(trimmed);
-    if (
-      !indexData ||
-      trimmed.length < 1 ||
-      (normQuery.length < 1 && trimmed.length < 1) ||
-      isAsciiOnly ||
-      tab === 'surahs' ||
-      tab === 'sajdah'
-    ) {
-      return { hits: [] as ScoredHit[], totalHits: 0, showingPartial: false };
-    }
+  const syncQuery = (e: React.SyntheticEvent<HTMLInputElement>) => setQuery(e.currentTarget.value);
 
-    const checkAr = tab === 'all' || tab === 'arabic';
-    const checkUr = tab === 'all' || tab === 'urdu';
-    const exactOrAll: ScoredHit[] = [];
-    const partials: ScoredHit[] = [];
-
-    for (let i = 0; i < indexData.length; i++) {
-      const row = indexData[i];
-      if (surahFilter > 0 && row.surah !== surahFilter) continue;
-
-      const urOk =
-        checkUr && ((normQuery && row.urNorm.includes(normQuery)) || row.ur.includes(trimmed));
-      const arOk =
-        checkAr && ((normQuery && row.arNorm.includes(normQuery)) || row.ar.includes(trimmed));
-
-      if (urOk || arOk) {
-        exactOrAll.push({
-          row,
-          score: urOk && arOk ? 120 : 100,
-          matchedCount: Math.max(1, tokenGroups.length),
-          isPartial: false,
-        });
-        continue;
-      }
-
-      if (exactPhrase || tokenGroups.length <= 1) continue;
-
-      let matchedCount = 0;
-      let arHits = 0;
-      let urHits = 0;
-      for (let g = 0; g < tokenGroups.length; g++) {
-        const variants = tokenGroups[g];
-        let hitUr = false;
-        let hitAr = false;
-        if (checkUr) {
-          for (let v = 0; v < variants.length; v++) {
-            if (row.urNorm.includes(variants[v])) {
-              hitUr = true;
-              break;
-            }
-          }
-        }
-        if (checkAr) {
-          for (let v = 0; v < variants.length; v++) {
-            if (row.arNorm.includes(variants[v])) {
-              hitAr = true;
-              break;
-            }
-          }
-        }
-        if (hitUr || hitAr) {
-          matchedCount++;
-          if (hitUr) urHits++;
-          if (hitAr) arHits++;
-        }
-      }
-
-      if (matchedCount === tokenGroups.length) {
-        const sameLangBonus = urHits === tokenGroups.length || arHits === tokenGroups.length ? 20 : 0;
-        exactOrAll.push({
-          row,
-          score: 60 + sameLangBonus,
-          matchedCount,
-          isPartial: false,
-        });
-      } else if (matchedCount >= Math.max(1, Math.ceil(tokenGroups.length * 0.5))) {
-        partials.push({
-          row,
-          score: matchedCount * 10,
-          matchedCount,
-          isPartial: true,
-        });
-      }
-    }
-
-    if (exactOrAll.length > 0) {
-      exactOrAll.sort((a, b) => b.score - a.score || a.row.surah - b.row.surah || a.row.ayah - b.row.ayah);
-      return { hits: exactOrAll.slice(0, limit), totalHits: exactOrAll.length, showingPartial: false };
-    }
-
-    if (partials.length > 0) {
-      partials.sort((a, b) => b.matchedCount - a.matchedCount || a.row.surah - b.row.surah);
-      return { hits: partials.slice(0, limit), totalHits: partials.length, showingPartial: true };
-    }
-
-    return { hits: [] as ScoredHit[], totalHits: 0, showingPartial: false };
-  }, [exactPhrase, indexData, limit, normQuery, surahFilter, tab, tokenGroups, trimmed]);
-
-  const handleOpen = (surah: number, ayah?: number) => {
-    if (trimmed.length >= 2) onAddRecent(trimmed);
-    onSelectResult(surah, ayah);
+  const pickQuery = (q: string) => {
+    setQuery(q);
+    inputRef.current?.blur();
   };
+
+  const handleOpen = useCallback(
+    (surah: number, ayah?: number) => {
+      const q = lastSession.query.trim();
+      if (q.length >= 2) onAddRecent(q);
+      lastSession = { ...lastSession, scrollTop: scrollRef.current?.scrollTop ?? 0 };
+      onSelectResult(surah, ayah);
+    },
+    [onAddRecent, onSelectResult],
+  );
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const q = query.trim();
+    if (q.length >= 2) onAddRecent(q);
+    // Closing the keyboard reveals the full result list
+    inputRef.current?.blur();
+  };
+
+  const isAyahTab = tab !== 'surahs' && tab !== 'sajdah';
+  const waiting = Boolean(trimmed) && !engine && !loadFailed && tab !== 'surahs' && !roman;
+  const showSurahs =
+    trimmed !== '' &&
+    surahMatches.length > 0 &&
+    (tab === 'all' || tab === 'surahs' || (isAyahTab && !waiting && totalHits === 0));
+  const nothingFound =
+    trimmed !== '' &&
+    !waiting &&
+    !loadFailed &&
+    tab !== 'sajdah' &&
+    totalHits === 0 &&
+    surahMatches.length === 0 &&
+    shortcuts.length === 0 &&
+    !reference;
+  const narrowed = tab !== 'all' || surahFilter > 0 || exactPhrase;
 
   return (
     <div className="modal-backdrop full-sheet-backdrop" onClick={onClose}>
       <div className="full-sheet glass-popover search-studio" onClick={(e) => e.stopPropagation()}>
-        {/* Studio Header */}
         <div className="search-studio-top">
           <div className="search-studio-title-row">
             <div className="studio-title-wrap">
               <Search size={16} className="cyan-icon" />
               <span className="ur-text studio-title">تلاشِ قرآن</span>
-              {trimmed && !loadingIndex && tab !== 'sajdah' && tab !== 'surahs' && (
-                <span className="studio-count-pill sharp-box">
-                  {toUrduDigits(hits.length)} / {toUrduDigits(totalHits)}{' '}
-                  {showingPartial ? 'قریبی' : 'نتائج'}
-                </span>
-              )}
-              {trimmed && tab === 'surahs' && (
-                <span className="studio-count-pill sharp-box">
-                  {toUrduDigits(surahMatches.length)} سورتیں
-                </span>
-              )}
             </div>
             <button type="button" className="reader-icon-btn sharp-box" onClick={onClose} aria-label="بند کریں">
               <X size={18} />
             </button>
           </div>
 
-          <div
-            className="search-input-box sharp-box studio-input-box"
-            onClick={() => inputRef.current?.focus()}
-          >
-            <Search size={16} className="search-box-icon" />
+          <form className="search-input-box sharp-box studio-input-box" action="#" role="search" onSubmit={submit}>
+            <Search size={16} className="search-box-icon" onClick={() => inputRef.current?.focus()} />
             <input
               ref={inputRef}
-              type="search"
+              type="text"
               inputMode="search"
+              enterKeyHint="search"
               autoComplete="off"
               autoCorrect="off"
+              autoCapitalize="none"
               spellCheck={false}
               dir="auto"
               className="search-input ur-text"
-              placeholder="لفظ، اردو ترجمہ، عربی متن، سورۃ یا حوالہ (2:255)۔۔۔"
+              placeholder="لفظ، ترجمہ، عربی متن، سورۃ یا ۲:۲۵۵"
+              aria-label="قرآن میں تلاش کریں"
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              onClick={(e) => e.stopPropagation()}
-              onMouseDown={(e) => e.stopPropagation()}
-              onTouchStart={(e) => e.stopPropagation()}
+              onChange={syncQuery}
+              onCompositionEnd={syncQuery}
+              onKeyUp={syncQuery}
             />
             {query && (
               <button
                 type="button"
                 className="clear-input-btn"
-                onClick={(e) => {
-                  e.stopPropagation();
+                onClick={() => {
                   setQuery('');
                   inputRef.current?.focus();
                 }}
                 aria-label="صاف کریں"
               >
-                <X size={15} />
+                <X size={17} />
               </button>
             )}
-          </div>
+          </form>
 
-          {/* Segmented Scope Bar */}
           <div className="studio-segmented" role="tablist">
-            {[
-              { id: 'all' as const, label: 'سب' },
-              { id: 'urdu' as const, label: 'اردو' },
-              { id: 'arabic' as const, label: 'عربی' },
-              { id: 'surahs' as const, label: 'سورتیں' },
-              { id: 'sajdah' as const, label: 'سجدہ' },
-            ].map((c) => (
+            {TABS.map((c) => (
               <button
                 key={c.id}
                 type="button"
@@ -370,89 +386,107 @@ export const SearchModal: React.FC<SearchModalProps> = ({
             ))}
           </div>
 
-          {/* Compact Filter Toolbar */}
-          <div className="studio-filter-bar">
-            <button
-              type="button"
-              className={`mode-chip sharp-box ur-text ${exactPhrase ? 'mode-chip-active' : ''}`}
-              onClick={() => setExactPhrase((v) => !v)}
-            >
-              {exactPhrase ? 'عین عبارت ✓' : 'مکمل قرآن اسکین (متعدد الفاظ)'}
-            </button>
+          {isAyahTab && (
+            <div className="studio-filter-bar">
+              <button
+                type="button"
+                aria-pressed={exactPhrase}
+                className={`mode-chip sharp-box ur-text ${exactPhrase ? 'mode-chip-active' : ''}`}
+                onClick={() => setExactPhrase((v) => !v)}
+              >
+                {exactPhrase ? 'صرف عین عبارت ✓' : 'صرف عین عبارت'}
+              </button>
+              <select
+                className="mode-chip sharp-box ur-text search-surah-select"
+                value={surahFilter}
+                onChange={(e) => setSurahFilter(Number(e.target.value))}
+                aria-label="سورۃ فلٹر"
+              >
+                <option value={0}>تمام ۱۱۴ سورتیں</option>
+                {surahs.map((s) => (
+                  <option key={s.n} value={s.n}>
+                    {toUrduDigits(s.n)}. {s.urShort}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
 
-            <select
-              className="mode-chip sharp-box ur-text search-surah-select"
-              value={surahFilter}
-              onChange={(e) => setSurahFilter(Number(e.target.value))}
-              aria-label="سورۃ فلٹر"
-            >
-              <option value={0}>تمام ۱۱۴ سورتیں</option>
-              {surahs.map((s) => (
-                <option key={s.n} value={s.n}>
-                  {toUrduDigits(s.n)}. {s.urShort}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {/* Clear Showing / Total Results Counter Bar */}
-          {trimmed && !loadingIndex && tab !== 'sajdah' && tab !== 'surahs' && totalHits > 0 && (
-            <div className="search-count-summary sharp-box ur-text">
-              <span>
-                {showingPartial ? 'قریبی ملتے جلتے نتائج:' : 'مکمل قرآن اسکین:'} دکھائے جا رہے ہیں{' '}
-                <strong>{toUrduDigits(hits.length)}</strong> از{' '}
-                <strong>{toUrduDigits(totalHits)}</strong> نتائج
-              </span>
-              {surahMatches.length > 0 && tab === 'all' && (
-                <span className="summary-surahs">+{toUrduDigits(surahMatches.length)} سورتیں</span>
+          {isAyahTab && totalHits > 0 && (
+            <div className="search-count-summary sharp-box ur-text" role="status">
+              {outcome?.partial ? 'قریب ترین آیات:' : 'کل آیات:'} <strong>{toUrduDigits(totalHits)}</strong>
+              {tab === 'all' && surahMatches.length > 0 && (
+                <span className="summary-surahs"> • سورتیں: {toUrduDigits(surahMatches.length)}</span>
               )}
             </div>
           )}
         </div>
 
-        {/* Results Stream */}
-        <div className="sheet-scroll studio-scroll">
-          {/* Direct Reference Jump */}
-          {directRef && (
+        <div className="sheet-scroll studio-scroll" ref={scrollRef}>
+          {reference && reference.kind !== 'invalid' && (
             <button
               type="button"
               className="direct-ref-card sharp-box glass-panel-soft"
-              onClick={() => handleOpen(directRef.surah, directRef.ayah)}
+              onClick={() => handleOpen(reference.surah.n, reference.ayah)}
             >
-              <span className="ur-text">
-                براہِ راست جائیں: {directRef.meta.ur} — آیت {toUrduDigits(directRef.ayah)}
+              <span className="ur-text direct-ref-label">
+                <CornerDownLeft size={14} className="cyan-icon" />
+                {reference.kind === 'para' ? `پارہ ${toUrduDigits(reference.para)} کھولیں — ` : 'براہِ راست جائیں: '}
+                {reference.surah.ur}، آیت {toUrduDigits(reference.ayah)}
               </span>
-              <span className="ar-text">{directRef.meta.ar}</span>
+              <span className="ar-text">{reference.surah.arShort}</span>
             </button>
           )}
-
-          {/* Urdu-only Alias Shortcut */}
-          {aliasShortcutHits.length > 0 && (
-            <div className="result-list">
-              {aliasShortcutHits.map((sc) => {
-                const sm = surahMap.get(sc.surah);
-                return (
-                  <button
-                    key={`${sc.surah}:${sc.ayah}`}
-                    type="button"
-                    className="direct-ref-card sharp-box glass-panel-soft"
-                    onClick={() => handleOpen(sc.surah, sc.ayah)}
-                  >
-                    <span className="ur-text">
-                      <Sparkles size={13} className="cyan-icon" /> {sc.labelUr} — {sm?.ur} ({toUrduDigits(sc.surah)}:{toUrduDigits(sc.ayah)})
-                    </span>
-                    <span className="ar-text">{sm?.arShort}</span>
-                  </button>
-                );
-              })}
+          {reference?.kind === 'invalid' && (
+            <div className="partial-banner sharp-box ur-text">
+              {reference.surah.ur} میں کل {toUrduDigits(reference.surah.ac)} آیات ہیں، آیت{' '}
+              {toUrduDigits(reference.ayah)} موجود نہیں۔
             </div>
           )}
 
-          {/* Sajdah tab */}
-          {tab === 'sajdah' && (
+          {shortcuts.map((sc) => {
+            const sm = surahMap.get(sc.surah);
+            return (
+              <button
+                key={`${sc.surah}:${sc.ayah}`}
+                type="button"
+                className="direct-ref-card sharp-box glass-panel-soft"
+                onClick={() => handleOpen(sc.surah, sc.ayah)}
+              >
+                <span className="ur-text direct-ref-label">
+                  <Sparkles size={13} className="cyan-icon" /> {sc.labelUr} — {sm?.ur}، آیت {toUrduDigits(sc.ayah)}
+                </span>
+                <span className="ar-text">{sm?.arShort}</span>
+              </button>
+            );
+          })}
+
+          {loadFailed && tab !== 'surahs' && (
+            <div className="empty-state ur-text">
+              تلاش کا انڈیکس لوڈ نہیں ہو سکا۔
+              <button
+                type="button"
+                className="btn-primary sharp-box ur-text empty-state-btn"
+                onClick={() => setAttempt((n) => n + 1)}
+              >
+                <RotateCcw size={13} /> دوبارہ کوشش کریں
+              </button>
+            </div>
+          )}
+
+          {waiting && (
+            <div className="reader-center-msg">
+              <Loader2 size={22} className="spin" />
+              <span className="ur-text">۶٬۲۳۶ آیات کا انڈیکس تیار ہو رہا ہے۔۔۔</span>
+            </div>
+          )}
+
+          {tab === 'sajdah' && !waiting && (
             <div className="result-list">
-              <div className="section-mini-title ur-text">واجب سجدہ تلاوت کی ۱۴ آیات</div>
-              {sajdahs.map((sj) => (
+              <div className="section-mini-title ur-text">
+                واجب سجدہ تلاوت کی آیات ({toUrduDigits(visibleSajdahs.length)})
+              </div>
+              {visibleSajdahs.map((sj) => (
                 <div key={sj.sajdahNumber} className="studio-result-card sharp-box glass-panel-soft">
                   <div className="studio-res-head">
                     <span className="sajdah-badge sharp-box ur-text">
@@ -482,10 +516,12 @@ export const SearchModal: React.FC<SearchModalProps> = ({
                   </div>
                 </div>
               ))}
+              {visibleSajdahs.length === 0 && (
+                <div className="empty-state ur-text">سجدہ کی آیات میں ”{trimmed}“ نہیں ملا۔</div>
+              )}
             </div>
           )}
 
-          {/* Empty Query Discovery Screen (NO Roman chips, NO مشہور آیات و دعائیں!) */}
           {!trimmed && tab !== 'sajdah' && (
             <div className="search-empty-guide">
               {recentSearches.length > 0 && (
@@ -504,7 +540,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
                         key={r}
                         type="button"
                         className="glass-tag sharp-box ur-text"
-                        onClick={() => setQuery(r)}
+                        onClick={() => pickQuery(r)}
                       >
                         {r}
                       </button>
@@ -521,29 +557,20 @@ export const SearchModal: React.FC<SearchModalProps> = ({
                       key={topic}
                       type="button"
                       className="glass-tag sharp-box ur-text"
-                      onClick={() => setQuery(topic)}
+                      onClick={() => pickQuery(topic)}
                     >
                       {topic}
                     </button>
                   ))}
                 </div>
               </div>
-
-              {loadingIndex && (
-                <div className="search-tip sharp-box ur-text">
-                  <Loader2 size={14} className="spin" /> ۶,۲۳۶ آیات کا مکمل انڈیکس تیار ہو رہا ہے۔۔۔
-                </div>
-              )}
             </div>
           )}
 
-          {/* Surah Matches (supports Urdu, Arabic & Roman Surah names) */}
-          {trimmed && tab !== 'sajdah' && (tab === 'all' || tab === 'surahs') && surahMatches.length > 0 && (
+          {showSurahs && (
             <div className="result-list">
-              <div className="section-mini-title ur-text">
-                سورتیں ({toUrduDigits(surahMatches.length)})
-              </div>
-              {surahMatches.slice(0, 12).map((s) => (
+              <div className="section-mini-title ur-text">سورتیں ({toUrduDigits(surahMatches.length)})</div>
+              {surahMatches.slice(0, tab === 'surahs' ? 114 : 5).map((s) => (
                 <button
                   key={s.n}
                   type="button"
@@ -554,90 +581,112 @@ export const SearchModal: React.FC<SearchModalProps> = ({
                   <div className="idx-mid">
                     <span className="ur-text idx-ur">{s.ur}</span>
                     <span className="idx-sub">
-                      {s.roman} • {toUrduDigits(s.ac)} آیات • پارہ {toUrduDigits(s.paras[0])}
+                      <bdi>{s.roman}</bdi> • {toUrduDigits(s.ac)} آیات • پارہ {toUrduDigits(s.paras[0])}
                     </span>
                   </div>
                   <span className="ar-text idx-ar">{s.arShort}</span>
                 </button>
               ))}
+              {tab === 'all' && surahMatches.length > 5 && (
+                <button type="button" className="caption-action ur-text" onClick={() => setTab('surahs')}>
+                  تمام {toUrduDigits(surahMatches.length)} سورتیں دیکھیں
+                </button>
+              )}
             </div>
           )}
 
-          {/* Ayah Results */}
-          {trimmed && tab !== 'sajdah' && tab !== 'surahs' && (
+          {isAyahTab && topics.length > 0 && (
+            <div className="topic-row">
+              <span className="section-mini-title ur-text">متعلقہ الفاظ:</span>
+              {topics.map((t) => (
+                <button key={t} type="button" className="glass-tag sharp-box ur-text" onClick={() => pickQuery(t)}>
+                  {t}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {isAyahTab && suggestions.length > 0 && (
+            <div className="topic-row">
+              <span className="section-mini-title ur-text">کیا آپ کا مطلب ہے:</span>
+              {suggestions.map((t) => (
+                <button key={t} type="button" className="glass-tag sharp-box ur-text" onClick={() => pickQuery(t)}>
+                  {t}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {isAyahTab && engine && outcome && totalHits > 0 && (
             <div className="result-list">
-              {loadingIndex ? (
-                <div className="reader-center-msg">
-                  <Loader2 size={22} className="spin" />
-                  <span className="ur-text">مکمل قرآن انڈیکس لوڈ ہو رہا ہے۔۔۔</span>
+              {outcome.partial && (
+                <div className="partial-banner sharp-box ur-text">
+                  تمام الفاظ ایک ساتھ کسی آیت میں نہیں ملے، اس لیے قریب ترین آیات دکھائی جا رہی ہیں۔
                 </div>
-              ) : totalHits > 0 ? (
-                <>
-                  {showingPartial && (
-                    <div className="partial-banner sharp-box ur-text">
-                      عین مکمل جملہ نہیں ملا، اس لیے قریب ترین ملتے جلتے نتائج دکھائے جا رہے ہیں۔
+              )}
+
+              {visibleHits.map((hit, i) => (
+                <React.Fragment key={`${hit.row.surah}:${hit.row.ayah}`}>
+                  {i === totalHits && (
+                    <div className="section-mini-title ur-text">
+                      ملتے جلتے الفاظ والی آیات ({toUrduDigits(relatedHits.length)})
                     </div>
                   )}
+                  <AyahResult
+                    hit={hit}
+                    engine={engine}
+                    matched={outcome.matched}
+                    surah={surahMap.get(hit.row.surah)}
+                    onOpen={handleOpen}
+                    onPlay={onPlayResult}
+                  />
+                </React.Fragment>
+              ))}
 
-                  {hits.map((h) => {
-                    const hit = h.row;
-                    const sm = surahMap.get(hit.surah);
-                    return (
-                      <article
-                        key={`${hit.surah}:${hit.ayah}`}
-                        className="studio-result-card sharp-box glass-panel-soft"
-                      >
-                        <div className="studio-res-head">
-                          <span className="ayah-num-badge sharp-box">
-                            {toUrduDigits(hit.surah)}:{toUrduDigits(hit.ayah)}
-                          </span>
-                          <span className="result-ref ur-text">
-                            {sm?.ur} • پارہ {toUrduDigits(hit.para)}
-                          </span>
-                        </div>
-
-                        <div className="result-ar ar-text">{renderHighlighted(hit.ar, highlightTerms)}</div>
-                        <div className="result-ur ur-text">{renderHighlighted(hit.ur, highlightTerms)}</div>
-
-                        <div className="studio-res-actions">
-                          <button
-                            type="button"
-                            className="res-act-btn sharp-box ur-text"
-                            onClick={() => handleOpen(hit.surah, hit.ayah)}
-                          >
-                            <BookOpen size={12} /> مطالعہ کریں
-                          </button>
-                          <button
-                            type="button"
-                            className="res-act-btn sharp-box ur-text"
-                            onClick={() => onPlayResult(hit.surah, hit.ayah)}
-                          >
-                            <Play size={12} /> یہاں سے سنیں
-                          </button>
-                        </div>
-                      </article>
-                    );
-                  })}
-
-                  {hits.length < totalHits && (
-                    <button
-                      type="button"
-                      className="btn-primary sharp-box ur-text"
-                      style={{ width: '100%', padding: '9px' }}
-                      onClick={() => setLimit((prev) => prev + 60)}
-                    >
-                      مزید {toUrduDigits(Math.min(60, totalHits - hits.length))} نتائج دکھائیں (باقی{' '}
-                      {toUrduDigits(totalHits - hits.length)})
-                    </button>
-                  )}
-                </>
+              {visibleHits.length < available ? (
+                <button
+                  ref={moreRef}
+                  type="button"
+                  className="btn-primary sharp-box ur-text load-more-btn"
+                  onClick={() => setLimit((n) => n + PAGE)}
+                >
+                  مزید نتائج (باقی {toUrduDigits(available - visibleHits.length)})
+                </button>
               ) : (
-                surahMatches.length === 0 &&
-                aliasShortcutHits.length === 0 && (
-                  <div className="empty-state ur-text">
-                    "{trimmed}" کے لیے کوئی نتیجہ نہیں ملا۔ اردو یا عربی کا کوئی لفظ، سورۃ کا نام یا حوالہ (مثلاً 2:255) درج کریں۔
-                  </div>
+                !showRelated &&
+                relatedHits.length > 0 && (
+                  <button
+                    type="button"
+                    className="mini-glass-pill sharp-box ur-text load-more-btn"
+                    onClick={() => {
+                      setShowRelated(true);
+                      setLimit((n) => n + PAGE);
+                    }}
+                  >
+                    ملتے جلتے الفاظ والی {toUrduDigits(relatedHits.length)} مزید آیات دکھائیں
+                  </button>
                 )
+              )}
+            </div>
+          )}
+
+          {nothingFound && (
+            <div className="empty-state ur-text">
+              {roman
+                ? `”${trimmed}“ نام کی کوئی سورۃ نہیں ملی۔ آیات میں تلاش کے لیے اردو یا عربی میں لکھیں۔`
+                : `”${trimmed}“ کے لیے کوئی نتیجہ نہیں ملا۔`}
+              {narrowed && !roman && (
+                <button
+                  type="button"
+                  className="btn-primary sharp-box ur-text empty-state-btn"
+                  onClick={() => {
+                    setTab('all');
+                    setSurahFilter(0);
+                    setExactPhrase(false);
+                  }}
+                >
+                  پورے قرآن میں تلاش کریں
+                </button>
               )}
             </div>
           )}

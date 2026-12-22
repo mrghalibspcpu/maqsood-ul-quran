@@ -8,7 +8,6 @@ const config: CapacitorConfig = {
   android: {
     backgroundColor: '#040d18',
     allowMixedContent: false,
-    captureInput: true,
   },
   plugins: {
     StatusBar: {
