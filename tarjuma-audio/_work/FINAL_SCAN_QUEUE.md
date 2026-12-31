@@ -5,9 +5,9 @@ par rukna nahi. Jo cheezein final full-scan mein check/fix hongi, woh yahan
 ikathi hoti jayengi. Har batch ke baad is list ko update karna hai.
 
 ## Abhi pending (missing clips)
-- [ ] **2:50 (id 57)** — TTS moderation ne roka. Agle batch mein pehle
-  pichli ayah (2:49) ke context ke saath bana kar lambe waqfay par slice
-  karke file banani hai (2:18 wala tareeqa). Text ready hai _work mein.
+- (koi nahi — 2:50 fix ho gaya: do hisso mein bana kar jora gaya, phonetic
+  spelling variant ke saath; final scan mein jor ki jagah sun kar confirm
+  karni hai)
 
 ## Har para ke baad automatic checks (script se)
 - [ ] `check_parity.py --para N` → 0 problems
