@@ -5,9 +5,9 @@ par rukna nahi. Jo cheezein final full-scan mein check/fix hongi, woh yahan
 ikathi hoti jayengi. Har batch ke baad is list ko update karna hai.
 
 ## Abhi pending (missing clips)
-- [ ] **2:191 (id 198)** — moderation ne roka (قتل کر دو wala hissa).
-  Agle cycle mein pehle context (2:190 ke saath) bana kar slice,
-  warna split-halves. Text _work para-02 mein ready hai.
+- [ ] **2:191 (id 198)** — moderation ne roka (standalone + context
+  2:190 ke saath bhi). Agle cycle mein split-halves tareeqa use karna
+  hai (pehla tukra: قتل کر دو wala hissa; zaroorat pare to quarters).
 ## Surah extraction test (user sawal — final scan mein)
 - [ ] Chhoti surah (maslan Al-Ikhlas, 4 ayahs) ek call mein bana kar
   silence-detect se ayah-by-ayah slice karna test karna: boundary sahi
@@ -36,3 +36,8 @@ ikathi hoti jayengi. Har batch ke baad is list ko update karna hai.
   10-10 wala tareeqa hi permanent rahega. Test artifacts delete kar
   diye gaye hain. (Fatiha test ka record: 5/6 boundaries clear thi,
   1 ambiguous — is liye cancel kia gaya.)
+
+## Workflow note (rate limit)
+- Ek saath parallel calls ke burst ke baad platform ne
+  "rate limited" error diya aur us turn ki 10 attempts zaya ho gayin.
+  Aagay: generation chhote batches (5+5) ya ek ek karke bhejni hai.
