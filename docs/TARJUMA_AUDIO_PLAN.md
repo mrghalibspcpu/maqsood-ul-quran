@@ -247,7 +247,7 @@ jayega. Usi ke saath ek alag **Tarjuma source** juday ga:
 | 0 | Analysis + ye plan + converter pipeline + sample texts | ✅ Mukammal (commit 2518d75) |
 | 1 | Male voice samples → aap ki final selection | ✅ **Done + re-confirmed FINAL — voice-00 / Candidate A (male, narration, ur); yehi Ayat-ul-Kursi pilot wali voice hai** |
 | 2 | Pilot: Al-Fatiha (7 ayahs) + Ayat-ul-Kursi — aap sun kar approve karenge | ✅ **Approved** — clips `para-01/0001-0007`, `para-03/0262`; voice bhi final confirm |
-| 3 | Para 1 mukammal (148 ayahs) + app mein "Tarjuma Suno" pehla version | ⏳ **Jaari hai (continuous loop mode)** — **Para 1 mukammal: 148/148** (1:1–2:141, koi missing nahi); Para 2: 104/111 files (2:142–2:246, missing sirf 2:191 — final-scan queue mein park, Q2/Q3 reserve). Kursi samet kul 253/6,236; parity 0, QA scan 0 flagged. Agli ayah 2:247 (id 254) — Para 2 khatam hone mein 6 ayahs baqi. Generation ab chhote batches (5+5) mein — rate-limit se bachne ke liye Chunk mode cancelled (no-compromise policy)
+| 3 | Para 1 mukammal (148 ayahs) + app mein "Tarjuma Suno" pehla version | ⏳ **Jaari hai (continuous loop mode)** — **Para 1 mukammal: 148/148** (1:1–2:141, koi missing nahi); Para 2: 110/111 files (2:142–2:252, missing sirf 2:191 — final-scan queue mein park, Q2/Q3 reserve). Para 3 shuru: 2:253, 2:254, 2:256, 2:257 + Kursi (262) = 5/125. Kul 263/6,236; parity 0, QA scan 0 flagged. Agli ayah 2:258 (id 265). Generation ab chhote batches (5+5) mein — rate-limit se bachne ke liye Chunk mode cancelled (no-compromise policy)
 | 4 | Para 2 → 30, ek ek karke, har para commit | Aage badhta jayega |
 
 > **Sach bat:** audio banane wala tool ek waqt mein 10 clips tak deta hai aur
