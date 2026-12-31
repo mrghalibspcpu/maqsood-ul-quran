@@ -5,9 +5,10 @@ par rukna nahi. Jo cheezein final full-scan mein check/fix hongi, woh yahan
 ikathi hoti jayengi. Har batch ke baad is list ko update karna hai.
 
 ## Abhi pending (missing clips)
-- (koi nahi — 2:50 fix ho gaya: do hisso mein bana kar jora gaya, phonetic
-  spelling variant ke saath; final scan mein jor ki jagah sun kar confirm
-  karni hai)
+- [ ] **2:72 (id 79)** — moderation ne roka. Agle batch mein context
+  (2:71 ke saath) ya tukron mein bana kar slice/concat se mukammal karna.
+- [ ] **2:75 (id 82)** — moderation ne roka. Agle batch mein context
+  (2:74 ke saath) bana kar lambe waqfay par slice karna.
 
 ## Surah extraction test (user sawal — final scan mein)
 - [ ] Chhoti surah (maslan Al-Ikhlas, 4 ayahs) ek call mein bana kar

@@ -49,8 +49,10 @@ def main() -> int:
             if not r["status"].startswith("reviewed"):
                 continue
             checked += 1
-            ur_yani = r["urdu"].count("یعنی")
-            hi_yani = r["hindi_script"].count("यानी")
+            # Sirf alag lafz ginna hai — "दरमियानी" ke andar "यानी" aksar
+            # aana mismatch nahi hai.
+            ur_yani = len(re.findall(r"(?<![\u0600-\u06FF])یعنی(?![\u0600-\u06FF])", r["urdu"]))
+            hi_yani = len(re.findall(r"(?<![\u0900-\u097F])यानी(?![\u0900-\u097F])", r["hindi_script"]))
             if ur_yani != hi_yani:
                 print(f"MISMATCH {r['surah']}:{r['ayah']} urdu یعنی={ur_yani} audio यानी={hi_yani}")
                 problems += 1
