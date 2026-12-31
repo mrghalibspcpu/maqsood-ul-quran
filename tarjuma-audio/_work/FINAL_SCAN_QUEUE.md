@@ -5,8 +5,8 @@ par rukna nahi. Jo cheezein final full-scan mein check/fix hongi, woh yahan
 ikathi hoti jayengi. Har batch ke baad is list ko update karna hai.
 
 ## Abhi pending (missing clips)
-- [ ] **3:21 (id 314)** — standalone moderation-blocked ("قتل کرتے ہیں" x2)۔
-  Agle cycle: context 3:20+3:21 bana kar ayah-end waqfay par slice (id 215 wala tareeqa).
+- (3:21 fix ho gaya — context 3:20 ke saath, 26.91s waqfay par slice;
+  final scan mein aaghaz "بیشک وہ لوگ" sun kar confirm karna hai)
 - [ ] **2:191 (id 198)** — FINAL SCAN tak park: standalone, dono
   contexts, halves, quarters aur phonetic variants (7 koshishain)
   sab rukay — sirf hukmi jumlay (Q1/Q4) rukte hain, bayani hisse
