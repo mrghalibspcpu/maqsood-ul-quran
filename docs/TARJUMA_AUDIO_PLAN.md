@@ -119,6 +119,29 @@ Ek haqiqi misaal (Surah Al-Fatiha, Ayah 1):
 | Urdu (asal, app mein dikhega) | تمام تعریفیں، شکر اور خوبیاں صرف اللہ ہی کے لیے ہیں، جو تمام جہانوں (اور نظاموں) کا پالنے والا، مالک اور پروردگار ہے۔ |
 | Hindi script (sirf voice ke liye) | तमाम तारीफ़ें, शुक्र और खूबियाँ सिर्फ़ अल्लाह ही के लिए हैं, जो तमाम जहानों और निज़ामों का पालने वाला, मालिक और परवरदिगार है। |
 
+## 4b. Auto-tune (robotic feel khatam karna) — Phase 2 ke baad lazmi step
+
+User feedback: raw TTS awaz thodi robotic lagti hai, aur kuch alfaz ka uchchar
+ghalat hota hai (maslan Urdu `وہ` ko `वह` likhne se model "weh" bolta hai —
+sahi uchchar `वो` hai; ye 2:2 mein pakra gaya aur fix hua).
+
+Is liye har clip par ye **gentle** polish lagta hai
+(`scripts/tarjuma-audio/autotune.py`, ffmpeg se):
+
+1. High-pass 65Hz — rumble saaf
+2. EQ: warmth +2dB @160Hz, digital harshness -1.5dB @3.2kHz, -1dB @7.2kHz
+3. Halka compressor (2:1) — door/qareeb wala farq kam
+4. Loudnorm (~-16.8 LUFS) — **har ayah barabar awaz mein**, app mein achanak tez/halkay nahi
+5. Boht halki room goonj (halki echo 6%) — dry robotic feel kam, natural lagta hai
+6. Fade in/out — click khatam
+
+Pitch/lehja **nahi** chhera jata (warna ajeeb lagay ga). Script dobara process
+nahi karta (`.autotune-state.json` hashes) taake awaz kharab na ho.
+Har naye batch ke baad: `autotune.py --para N` lazmi chalana hai.
+
+**Uchchar ka qaida (converter dictionary mein bhi daal diya):**
+`وہ → वो`, `یہ → ये`, `وہی → वही` — kabhi `वह/यह` nahi likhna.
+
 ## 5. Voice selection — steps
 
 1. **Sirf male** candidates ke samples aap ko check karwaye jayenge (narration style,
@@ -150,6 +173,7 @@ jayega. Usi ke saath ek alag **Tarjuma source** juday ga:
 1. ☐ `urdu_to_hindi.py --para N` chalana → `_work/para-NN.jsonl` draft
 2. ☐ Hindi script ki dictionary + uchchar review (mushkil alfaz theek)
 3. ☐ Har ayah ki MP3 banana (final male voice) → `para-NN/NNNN.mp3`
+3b. ☐ `autotune.py --para N` — har clip par gentle polish (Section 4b) lazmi
 4. ☐ Check: file count = para ki ayah count, 0-byte file koi nahi, naam sahi
 5. ☐ 5–10 ayahs sun kar tasdeeq (random + pehli/last ayah)
 6. ☐ `update_manifest.py` — progress 148/6236 … aise barhta jayega
@@ -162,7 +186,7 @@ jayega. Usi ke saath ek alag **Tarjuma source** juday ga:
 | 0 | Analysis + ye plan + converter pipeline + sample texts | ✅ Mukammal (commit 2518d75) |
 | 1 | Male voice samples → aap ki final selection | ✅ **Done + re-confirmed FINAL — voice-00 / Candidate A (male, narration, ur); yehi Ayat-ul-Kursi pilot wali voice hai** |
 | 2 | Pilot: Al-Fatiha (7 ayahs) + Ayat-ul-Kursi — aap sun kar approve karenge | ✅ **Approved** — clips `para-01/0001-0007`, `para-03/0262`; voice bhi final confirm |
-| 3 | Para 1 mukammal (148 ayahs) + app mein "Tarjuma Suno" pehla version | ⏳ **Jaari hai** — Para 1: 16/148 clips tayyar (1:1–2:9); 2:10 ka corrected text ready, clip agle batch mein dobara banay ga |
+| 3 | Para 1 mukammal (148 ayahs) + app mein "Tarjuma Suno" pehla version | ⏳ **Jaari hai** — Para 1: 23/148 clips tayyar (1:1–2:16), Kursi samet kul 24; sab par auto-tune lag gaya; agli ayah 2:17 |
 | 4 | Para 2 → 30, ek ek karke, har para commit | Aage badhta jayega |
 
 > **Sach bat:** audio banane wala tool ek waqt mein 10 clips tak deta hai aur

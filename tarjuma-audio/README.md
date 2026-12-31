@@ -18,3 +18,6 @@ kar ke "Tarjuma Suno" feature dega. Mukammal plan: `docs/TARJUMA_AUDIO_PLAN.md`
 2. Tarjuma har lafz Maqsood-ul-Quran ka hi hoga — sirf TTS input Hindi script mein.
 3. Kaam para-wise save hoga; har para `scripts/tarjuma-audio/` se banta hai.
 4. Ye files `public/` mein nahi jayengi (APK size), app online fetch + cache karega.
+5. Har clip par `scripts/tarjuma-audio/autotune.py` ka gentle polish lazmi hai
+   (loudness barabar ≈ -16.8 LUFS, warmth, halki room goonj) — tafseel plan ke Section 4b mein.
+6. Uchchar qaida: Urdu `وہ` ko Hindi script mein **वो** likhein (वह nahi — warna "weh" bolta hai), `یہ` ko **ये**. Converter dictionary mein ye fix mojood hai.
