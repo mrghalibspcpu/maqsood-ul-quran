@@ -1,6 +1,6 @@
 # Audio QA Scan Report
 
-Kul files check: **322** — flagged: **0**
+Kul files check: **332** — flagged: **0**
 
 ## Flagged files (masla ho sakta hai — sun kar confirm karein)
 
@@ -332,3 +332,13 @@ Kul files check: **322** — flagged: **0**
 | 0321.mp3 | 24.6 | 145 | -16.5 | -1.7 | mono | OK |
 | 0322.mp3 | 15.3 | 90 | -16.6 | -1.5 | mono | OK |
 | 0323.mp3 | 25.4 | 149 | -16.9 | -1.6 | mono | OK |
+| 0324.mp3 | 15.4 | 91 | -16.8 | -1.7 | mono | OK |
+| 0325.mp3 | 10.0 | 59 | -17.2 | -1.5 | mono | OK |
+| 0326.mp3 | 13.9 | 82 | -17.0 | -1.5 | mono | OK |
+| 0327.mp3 | 11.4 | 67 | -17.2 | -1.8 | mono | OK |
+| 0328.mp3 | 18.6 | 109 | -16.7 | -1.4 | mono | OK |
+| 0329.mp3 | 23.1 | 136 | -16.5 | -1.7 | mono | OK |
+| 0330.mp3 | 26.8 | 158 | -16.4 | -1.6 | mono | OK |
+| 0331.mp3 | 12.7 | 75 | -16.9 | -1.7 | mono | OK |
+| 0332.mp3 | 22.6 | 133 | -16.3 | -1.6 | mono | OK |
+| 0333.mp3 | 18.0 | 106 | -17.0 | -1.4 | mono | OK |
