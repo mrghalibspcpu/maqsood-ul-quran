@@ -5,11 +5,9 @@ par rukna nahi. Jo cheezein final full-scan mein check/fix hongi, woh yahan
 ikathi hoti jayengi. Har batch ke baad is list ko update karna hai.
 
 ## Abhi pending (missing clips)
-- [ ] **2:72 (id 79)** — moderation ne roka. Agle batch mein context
-  (2:71 ke saath) ya tukron mein bana kar slice/concat se mukammal karna.
-- [ ] **2:75 (id 82)** — moderation ne roka. Agle batch mein context
-  (2:74 ke saath) bana kar lambe waqfay par slice karna.
-
+- (koi nahi — 2:72 aur 2:75 context-slice se fix ho gaye; boundaries
+  frequency/waqfay ke structure se verify ki gayi hain, final scan mein
+  sun kar dobara confirm karni hain)
 ## Surah extraction test (user sawal — final scan mein)
 - [ ] Chhoti surah (maslan Al-Ikhlas, 4 ayahs) ek call mein bana kar
   silence-detect se ayah-by-ayah slice karna test karna: boundary sahi
