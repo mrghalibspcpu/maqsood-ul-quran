@@ -1,6 +1,6 @@
 # Tarjuma Audio — Ayah-by-Ayah (Plan & Kaam ki Tartib)
 
-> Status: **Phase 1 mukammal — final male voice lock: `voice-00`. Phase 2 pilot (8 clips) tayyar, user approval baqi.**
+> Status: **Voice FINAL lock: `voice-00` (Candidate A) — user ne dobara confirm kiya, yehi Ayat-ul-Kursi pilot wali voice hai. Para 1 production jaari hai.**
 > Ye document dost ki hidayat par banaya gaya hai. Pehle analysis, phir plan, phir kaam.
 
 ---
@@ -160,9 +160,9 @@ jayega. Usi ke saath ek alag **Tarjuma source** juday ga:
 | Phase | Kaam | Haal |
 |---|---|---|
 | 0 | Analysis + ye plan + converter pipeline + sample texts | ✅ Mukammal (commit 2518d75) |
-| 1 | Male voice samples → aap ki final selection | ✅ **Done — voice-00 (male, narration, ur)** |
-| 2 | Pilot: Al-Fatiha (7 ayahs) + Ayat-ul-Kursi — aap sun kar approve karenge | ⏳ Clips tayyar (`para-01/0001-0007`, `para-03/0262`) — approval baqi |
-| 3 | Para 1 mukammal (148 ayahs) + app mein "Tarjuma Suno" pehla version | Pilot ke baad |
+| 1 | Male voice samples → aap ki final selection | ✅ **Done + re-confirmed FINAL — voice-00 / Candidate A (male, narration, ur); yehi Ayat-ul-Kursi pilot wali voice hai** |
+| 2 | Pilot: Al-Fatiha (7 ayahs) + Ayat-ul-Kursi — aap sun kar approve karenge | ✅ **Approved** — clips `para-01/0001-0007`, `para-03/0262`; voice bhi final confirm |
+| 3 | Para 1 mukammal (148 ayahs) + app mein "Tarjuma Suno" pehla version | ⏳ **Jaari hai** — Para 1: 16/148 clips tayyar (1:1–2:9); 2:10 ka corrected text ready, clip agle batch mein dobara banay ga |
 | 4 | Para 2 → 30, ek ek karke, har para commit | Aage badhta jayega |
 
 > **Sach bat:** audio banane wala tool ek waqt mein 10 clips tak deta hai aur

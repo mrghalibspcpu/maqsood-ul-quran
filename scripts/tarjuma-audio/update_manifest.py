@@ -39,7 +39,7 @@ def main() -> int:
         "total_ayahs": len(data["ayahs"]),
         "audio_files_ready": total_done,
         "progress_percent": round(total_done * 100 / len(data["ayahs"]), 2),
-        "voice": "voice-00 — male, narration, language ur (Hindi-script input); user-selected final voice",
+        "voice": "voice-00 — male, narration, language ur (Hindi-script input); FINAL confirmed by user (same voice as Ayat-ul-Kursi pilot)",
         "paras": paras,
     }
     out = BASE / "manifest.json"
