@@ -1,6 +1,6 @@
 # Audio QA Scan Report
 
-Kul files check: **175** — flagged: **0**
+Kul files check: **184** — flagged: **0**
 
 ## Flagged files (masla ho sakta hai — sun kar confirm karein)
 
@@ -184,4 +184,13 @@ Kul files check: **175** — flagged: **0**
 | 0172.mp3 | 28.1 | 165 | -17.0 | -1.5 | mono | OK |
 | 0173.mp3 | 13.4 | 79 | -16.5 | -1.7 | mono | OK |
 | 0174.mp3 | 19.6 | 115 | -16.4 | -1.7 | mono | OK |
+| 0176.mp3 | 9.2 | 54 | -16.3 | -1.8 | mono | OK |
+| 0177.mp3 | 17.1 | 100 | -16.4 | -1.5 | mono | OK |
+| 0178.mp3 | 16.7 | 98 | -17.3 | -1.7 | mono | OK |
+| 0179.mp3 | 11.6 | 68 | -16.6 | -1.7 | mono | OK |
+| 0180.mp3 | 24.8 | 146 | -16.5 | -1.6 | mono | OK |
+| 0181.mp3 | 19.2 | 113 | -16.2 | -1.7 | mono | OK |
+| 0182.mp3 | 11.3 | 67 | -16.5 | -1.9 | mono | OK |
+| 0183.mp3 | 11.3 | 67 | -16.9 | -1.5 | mono | OK |
+| 0184.mp3 | 46.6 | 274 | -16.4 | -1.5 | mono | OK |
 | 0262.mp3 | 42.9 | 252 | -17.2 | -2.1 | mono | OK |
