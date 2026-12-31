@@ -6,9 +6,11 @@ ikathi hoti jayengi. Har batch ke baad is list ko update karna hai.
 
 ## Abhi pending (missing clips)
 - [ ] **2:85 (id 92)** — moderation ne roka (standalone + dono context
-  combinations: 2:84+2:85 aur 2:85+2:86). Agle cycle mein split-halves
-  tareeqa (2:50 ki tarah: do tukde bana kar concat) use karna hai.
-  Text _work mein ready hai.
+  combinations + split ka pehla tukra). Half B ban gaya hai aur
+  `_work/half-0085b.mp3` mein reserve hai (git-untracked). Agle cycle:
+  pehla tukra do tukron (quarters) mein bana kar silenceremove+concat
+  se A1+A2+halfB jorna hai; phir temp half file hata deni hai. Text
+  _work mein ready hai.
 ## Surah extraction test (user sawal — final scan mein)
 - [ ] Chhoti surah (maslan Al-Ikhlas, 4 ayahs) ek call mein bana kar
   silence-detect se ayah-by-ayah slice karna test karna: boundary sahi
