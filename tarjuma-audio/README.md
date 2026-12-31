@@ -20,4 +20,10 @@ kar ke "Tarjuma Suno" feature dega. Mukammal plan: `docs/TARJUMA_AUDIO_PLAN.md`
 4. Ye files `public/` mein nahi jayengi (APK size), app online fetch + cache karega.
 5. Har clip par `scripts/tarjuma-audio/autotune.py` ka gentle polish lazmi hai
    (loudness barabar ≈ -16.8 LUFS, warmth, halki room goonj) — tafseel plan ke Section 4b mein.
-6. Uchchar qaida: Urdu `وہ` ko Hindi script mein **वो** likhein (वह nahi — warna "weh" bolta hai), `یہ` ko **ये**. Converter dictionary mein ye fix mojood hai.
+6. **End-fix:** ayah-end ki robotic feel khatam karne ke liye naram decay fade
+   (`autotune.py --end-fix`) har para par lazmi. Echo sirf boht halki room wali
+   rakhenge — zyada echo tarjuma ko mushkil bana deti hai (plan Section 4b).
+7. **Bracket-flow qaida:** asal Urdu tarjuma change nahi hoga; audio text mein
+   `( )` wale alfaz jumle ke flow mein milay jayenge (`, यानी ...` waghera)
+   taake rawani barqarar rahe — tafseel plan Section 4c mein.
+8. Uchchar qaida: Urdu `وہ` ko Hindi script mein **वो** likhein (वह nahi — warna "weh" bolta hai), `یہ` ko **ये**. Converter dictionary mein ye fix mojood hai.

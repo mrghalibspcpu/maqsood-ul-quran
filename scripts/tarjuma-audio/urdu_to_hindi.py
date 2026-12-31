@@ -193,6 +193,9 @@ def urdu_to_hindi(text: str) -> str:
     s = "".join(parts)
     s = re.sub(r"\s+", " ", s).strip()
     s = re.sub(r" ([,;?।])", r"\1", s)
+    # Bracket-flow qaida: "(یعنی ...)" wali wazahat se pehle comma taake
+    # awaz jumle ke flow mein bare, rukawat lage hi nahi.
+    s = s.replace(" यानी ", ", यानी ").replace(",, यानी", ", यानी")
     s = re.sub(r"\s*-\s*", "-", s)
     return s
 

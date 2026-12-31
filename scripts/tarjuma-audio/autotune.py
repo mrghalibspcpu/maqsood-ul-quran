@@ -36,6 +36,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 BASE = ROOT / "tarjuma-audio"
 STATE = BASE / ".autotune-state.json"
+ENDFIX_STATE = BASE / ".endfix-state.json"
+# Ayah ke end wali robotic feel: aakhiri lafz ke baad awaz achanak kat'ti hai.
+# Hal: tail ko thoda waqt de kar naram (qsin) fade se decay karna — last
+# word ke aakhiri hisse par halka fade, phir 0.6s khamosh tail.
+END_FADE_BEFORE_SPEECH_END = 0.25
+END_FADE_DURATION = 0.85
+END_PAD = 0.6
 
 PRE_FILTER = (
     "highpass=f=65:poles=1,"
@@ -76,9 +83,26 @@ def duration(ff: str, p: Path) -> float:
     return int(m.group(1)) * 3600 + int(m.group(2)) * 60 + float(m.group(3))
 
 
-def process(ff: str, p: Path) -> None:
+def speech_end(ff: str, p: Path) -> float:
+    """Aakhiri awaz kahan khatm hoti hai (trailing silence se pehle)."""
     dur = duration(ff, p)
-    fade_out_start = max(dur - 0.18, 0.1)
+    r = subprocess.run(
+        [ff, "-hide_banner", "-i", str(p), "-af", "silencedetect=noise=-45dB:d=0.2", "-f", "null", "-"],
+        capture_output=True, text=True,
+    )
+    starts = [float(x) for x in re.findall(r"silence_start:\s*([\d.]+)", r.stderr)]
+    trailing = [s for s in starts if s > dur - 1.5]
+    return trailing[-1] if trailing else max(dur - 0.4, 0.5)
+
+
+def end_chain(ff: str, p: Path) -> str:
+    se = speech_end(ff, p)
+    start = max(se - END_FADE_BEFORE_SPEECH_END, 0.0)
+    return f"apad=pad_dur={END_PAD},afade=t=out:st={start:.2f}:d={END_FADE_DURATION}:c=qsin"
+
+
+def process(ff: str, p: Path) -> None:
+    fade_out_start = max(duration(ff, p) - 0.18, 0.1)  # neeche end_chain istemal hota hai
     # Pass 1: PRE_FILTER ke baad loudness measure karo
     measure_cmd = [
         ff, "-hide_banner", "-i", str(p),
@@ -99,7 +123,7 @@ def process(ff: str, p: Path) -> None:
                    f":measured_LRA={vals['input_lra']}:measured_thresh={vals['input_thresh']}"
                    f":offset={vals['target_offset']}:linear=true")
     chain = PRE_FILTER + ",loudnorm=" + ln + "," + POST_FILTER + \
-        f",afade=t=in:st=0:d=0.08,afade=t=out:st={fade_out_start:.2f}:d=0.15"
+        f",afade=t=in:st=0:d=0.08:c=qsin," + end_chain(ff, p)
     tmp = p.with_suffix(".autotune.tmp.mp3")
     cmd = [
         ff, "-hide_banner", "-y", "-i", str(p),
@@ -120,6 +144,8 @@ def main() -> int:
     ap.add_argument("--para", type=int, help="Sirf is para ki mojooda MP3s")
     ap.add_argument("--all", action="store_true", help="Tarjuma-audio ki saari mojooda MP3s")
     ap.add_argument("--force", action="store_true", help="Pehle se processed bhi dobara karo")
+    ap.add_argument("--end-fix", action="store_true",
+                    help="Sirf ayah-end ki naram decay lagao (purani tuned files ke liye; full autotune nahi)")
     args = ap.parse_args()
 
     if args.files:
@@ -134,6 +160,9 @@ def main() -> int:
     state = {}
     if STATE.exists():
         state = json.loads(STATE.read_text(encoding="utf-8"))
+    endfix_state = {}
+    if ENDFIX_STATE.exists():
+        endfix_state = json.loads(ENDFIX_STATE.read_text(encoding="utf-8"))
     ff = ffmpeg_exe()
     done = skipped = 0
     for p in targets:
@@ -141,14 +170,34 @@ def main() -> int:
             print(f"skip (missing): {p}")
             continue
         rel = str(p.relative_to(ROOT)) if p.is_relative_to(ROOT) else str(p)
+        if args.end_fix:
+            if not args.force and endfix_state.get(rel) == sha256(p):
+                skipped += 1
+                continue
+            tmp = p.with_suffix(".endfix.tmp.mp3")
+            cmd = [ff, "-hide_banner", "-y", "-i", str(p), "-af", end_chain(ff, p),
+                   "-ar", "24000", "-ac", "1", "-b:a", "48k", str(tmp)]
+            r = subprocess.run(cmd, capture_output=True, text=True)
+            if r.returncode != 0:
+                tmp.unlink(missing_ok=True)
+                raise RuntimeError(f"ffmpeg fail {p.name}:\n{r.stderr[-1500:]}")
+            tmp.replace(p)
+            endfix_state[rel] = sha256(p)
+            # autotune state bhi update karo warna agla autotune isay dobara full-tune karega
+            state[rel] = endfix_state[rel]
+            done += 1
+            print(f"end-fixed: {rel}")
+            continue
         if not args.force and state.get(rel) == sha256(p):
             skipped += 1
             continue
         process(ff, p)
         state[rel] = sha256(p)
+        endfix_state[rel] = sha256(p)  # naya ending isi mein shamil hai
         done += 1
         print(f"autotuned: {rel}")
     STATE.write_text(json.dumps(state, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    ENDFIX_STATE.write_text(json.dumps(endfix_state, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     print(f"done={done} skipped(already)={skipped} total={len(targets)}")
     return 0
 

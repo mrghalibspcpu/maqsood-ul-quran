@@ -142,6 +142,43 @@ Har naye batch ke baad: `autotune.py --para N` lazmi chalana hai.
 **Uchchar ka qaida (converter dictionary mein bhi daal diya):**
 `وہ → वो`, `یہ → ये`, `وہی → वही` — kabhi `वह/यह` nahi likhna.
 
+### Echo par mashwara (user sawal)
+**Zyada echo nahi honi chahiye.** Wajah: (1) tarjuma samajhne mein rukawat,
+(2) alfaz takrana, (3) ayah ke end par goonj ka robotic tail barh jana.
+Jo boht halki room goonj abhi lagi hai (6%，57/91ms) wohi munasib hai —
+sunne mein sirf yehi lagta hai ke awaz "kamray mein parhi gayi hai", echo
+sunai nahi deti. Is se zyada kabhi nahi barhayenge.
+
+### Ayah-end ki robotic feel — theek kar di gayi (`--end-fix`)
+Raw TTS aakhiri lafz par achanak ruk jata hai, jis se end par halki robotic
+chaap rehti thi. Hal: `autotune.py --end-fix` — aakhiri awaz ka end pehchan
+kar (silence detect) wahan se **naram qsin fade** (0.25s pehle shuru,
+0.85s decay) + 0.6s tail. Is se awaz natural tareeqe se settles hoti hai,
+aakhiri lafz samajhne mein koi farq nahi. Naye clips mein ye ending
+autotune ke andar hi shamil hai; purani files par `--end-fix` alag se laga
+diya gaya hai (dobara full-tune nahi hua).
+
+## 4c. Brackets ke andar wala text — flow ka qaida (lazmi)
+
+Maqsood-ul-Quran ke tarjume mein aksar wazahat qausain `( )` mein hoti hai,
+maslan `(یعنی آخرت)`, `(حق کو چھوڑ کر)`. Agar inhein waise ka waisa parha
+jaye to jumla ruk ruk kar lagta hai. **Qaida:** asal Urdu tarjuma (app wala)
+kabhi change nahi hoga — sirf **audio wali reviewed Hindi text** mein
+bracket wale alfaz ko jumle ke flow mein mila diya jata hai:
+
+- Wazahat ho to: `, यानी ...` ke saath, taake pata hi na lage ke bracket tha
+  - maslan: `جزا کے دن (یعنی آخرت)` → ज़ज़ा ... दिन, यानी आख़िरत ...
+- Bracket jumle ka hissa ho to seedha mila dein, koi rukawat nahi:
+  - `(اسی لیے) بس آپ ہی...` → इसीलिए बस आप ही...
+  - `(حق کو چھوڑ کر) گمراہ` → हक़ को छोड़कर गुमराह
+- Bracket ka lafz girna nahi chahiye (maslan 2:8 ka `(ان)` pehle galti se
+  reh gaya tha, dobara bana kar theek kiya) — har bracket lafz audio mein
+  flow ke saath mojood hona chahiye.
+- Converter draft mein bhi `यानी` se pehle comma ka qaida daal diya gaya hai.
+
+Yehi reviewed text `_work/para-NN.jsonl` mein save hoti hai — repo aur
+audio dono isi ek text se bante hain.
+
 ## 5. Voice selection — steps
 
 1. **Sirf male** candidates ke samples aap ko check karwaye jayenge (narration style,
@@ -186,7 +223,7 @@ jayega. Usi ke saath ek alag **Tarjuma source** juday ga:
 | 0 | Analysis + ye plan + converter pipeline + sample texts | ✅ Mukammal (commit 2518d75) |
 | 1 | Male voice samples → aap ki final selection | ✅ **Done + re-confirmed FINAL — voice-00 / Candidate A (male, narration, ur); yehi Ayat-ul-Kursi pilot wali voice hai** |
 | 2 | Pilot: Al-Fatiha (7 ayahs) + Ayat-ul-Kursi — aap sun kar approve karenge | ✅ **Approved** — clips `para-01/0001-0007`, `para-03/0262`; voice bhi final confirm |
-| 3 | Para 1 mukammal (148 ayahs) + app mein "Tarjuma Suno" pehla version | ⏳ **Jaari hai** — Para 1: 23/148 clips tayyar (1:1–2:16), Kursi samet kul 24; sab par auto-tune lag gaya; agli ayah 2:17 |
+| 3 | Para 1 mukammal (148 ayahs) + app mein "Tarjuma Suno" pehla version | ⏳ **Jaari hai** — Para 1: 29/148 clips tayyar (1:1–2:23, sirf 2:18 baqi — agle batch mein pehle banay gi), Kursi samet kul 30; sab par auto-tune + end-fix lag gaya |
 | 4 | Para 2 → 30, ek ek karke, har para commit | Aage badhta jayega |
 
 > **Sach bat:** audio banane wala tool ek waqt mein 10 clips tak deta hai aur
