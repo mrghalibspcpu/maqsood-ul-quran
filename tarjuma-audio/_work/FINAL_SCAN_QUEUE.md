@@ -9,6 +9,8 @@ ikathi hoti jayengi. Har batch ke baad is list ko update karna hai.
   final scan mein aaghaz "بیشک وہ لوگ" sun kar confirm karna hai)
 - (3:141 fix ho gaya — context 3:140 ke saath, 21.90s waqfay par slice;
   final scan mein aaghaz sun kar confirm karna hai)
+- [ ] **3:168 (id 461)** — standalone moderation-blocked۔
+  Agle cycle: context 3:167+3:168 bana kar ayah-end waqfay par slice.
 - [ ] **2:191 (id 198)** — FINAL SCAN tak park: standalone, dono
   contexts, halves, quarters aur phonetic variants (7 koshishain)
   sab rukay — sirf hukmi jumlay (Q1/Q4) rukte hain, bayani hisse
