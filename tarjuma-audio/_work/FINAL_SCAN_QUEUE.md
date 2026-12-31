@@ -6,8 +6,8 @@ ikathi hoti jayengi. Har batch ke baad is list ko update karna hai.
 
 ## Abhi pending (missing clips)
 - [ ] **2:191 (id 198)** — moderation ne roka (standalone + context
-  2:190 ke saath bhi). Agle cycle mein split-halves tareeqa use karna
-  hai (pehla tukra: قتل کر دو wala hissa; zaroorat pare to quarters).
+  2:190 ke saath + split ka pehla tukra). Agle cycle: context
+  2:191+2:192 (slice head) ya half-B/quarters tareeqa.
 ## Surah extraction test (user sawal — final scan mein)
 - [ ] Chhoti surah (maslan Al-Ikhlas, 4 ayahs) ek call mein bana kar
   silence-detect se ayah-by-ayah slice karna test karna: boundary sahi
