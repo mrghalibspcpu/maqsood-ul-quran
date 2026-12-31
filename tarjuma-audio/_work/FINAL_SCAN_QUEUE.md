@@ -30,13 +30,9 @@ ikathi hoti jayengi. Har batch ke baad is list ko update karna hai.
 - [ ] Manifest 6236/6236, phir app mein "Tarjuma Suno" feature live check
 
 
-## Chunk mode test (Al-Fatiha, 1 call -> 7 slices)
-- Boundaries: silence-detect + comma-count + duration-ratio se select.
-  5/6 boundaries signals se clear confirm; B1 (id1/id2) ambiguous —
-  lamba waqfa 10.99s par hai, duration-balance 8.90s par ishara karta
-  hai. Slices `_work/chunk-test/` mein hain (git-untracked); user ki
-  listening verification pending hai — wahi faisla karegi.
-- Agar adopt ho to protocol: chunk <=1500 chars; boundary scoring
-  (waqfay ki lambai + ummeed ki jagah + punctuation ginti);
-  duration-ratio gate (+/-30%); ambiguous chunk per-ayah redo;
-  shuru ke cycles mein user listening gate.
+## Chunk mode — CANCELLED (user decision)
+- Chunk-slice tareeqa user ne cancel kar diya: boundary par shak ki
+  gunjaish hai, aur policy hai **koi compromise nahi**. Per-ayah
+  10-10 wala tareeqa hi permanent rahega. Test artifacts delete kar
+  diye gaye hain. (Fatiha test ka record: 5/6 boundaries clear thi,
+  1 ambiguous — is liye cancel kia gaya.)
