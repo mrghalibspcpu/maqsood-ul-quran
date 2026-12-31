@@ -162,9 +162,16 @@ diya gaya hai (dobara full-tune nahi hua).
 
 Maqsood-ul-Quran ke tarjume mein aksar wazahat qausain `( )` mein hoti hai,
 maslan `(یعنی آخرت)`, `(حق کو چھوڑ کر)`. Agar inhein waise ka waisa parha
-jaye to jumla ruk ruk kar lagta hai. **Qaida:** asal Urdu tarjuma (app wala)
-kabhi change nahi hoga — sirf **audio wali reviewed Hindi text** mein
-bracket wale alfaz ko jumle ke flow mein mila diya jata hai:
+jaye to jumla ruk ruk kar lagta hai. **Qaida (user faisla, lazmi):** audio
+ke alfaz aur app wale Urdu tarjume ke alfaz **ek jaise** hone chahiyein —
+flow ki wajah se bhi koi lafz add/drop/change nahi hoga. Flow theek karna
+ho to **sirf bracket ke andar ki wording** badli jayegi, aur wohi tabdeeli
+pehle repo ke Urdu tarjume mein hogi (DB + master JSON + `prepare-data.py`
+se public data regenerate), us ke baad audio text mein. Main (non-bracket)
+tarjume ka ek lafz bhi kabhi change nahi hoga — ye machine se verify bhi
+ho sakta hai (brackets hata kar purana/naya text barabar). Har para par
+`check_parity.py` chalana lazmi hai (یعنی/yani ki tadad barabar, koi
+bracket lafz audio mein missing nahi).
 
 - Wazahat ho to: `, यानी ...` ke saath, taake pata hi na lage ke bracket tha
   - maslan: `جزا کے دن (یعنی آخرت)` → ज़ज़ा ... दिन, यानी आख़िरत ...
@@ -174,7 +181,16 @@ bracket wale alfaz ko jumle ke flow mein mila diya jata hai:
 - Bracket ka lafz girna nahi chahiye (maslan 2:8 ka `(ان)` pehle galti se
   reh gaya tha, dobara bana kar theek kiya) — har bracket lafz audio mein
   flow ke saath mojood hona chahiye.
-- Converter draft mein bhi `यानी` se pehle comma ka qaida daal diya gaya hai.
+- Converter draft mein bhi `यानी` se pehle comma ka qaida daal diya gaya hai;
+  lekin draft ka `यानी` sirf review ki tajweez hai — final se pehle wahi
+  `یعنی` Urdu bracket mein daalna hoga (DB/JSON/public), warna parity
+  check fail karega.
+- **Pehla parity fix (2:1–2:23 + Kursi par):** 11 ayahs mein 17 bracket
+  tabdeeliyan — aksar sirf bracket mein `یعنی` shamil kiya gaya taake audio
+  ka maujooda `यानी` app wale text se bhi mile; 2:15 mein bracket ka
+  `والا` → `جیسا`, 2:20 mein `(مکمل طور پر)` → `(پوری طرح)` (audio wali
+  wording se match). Audio clips is se change nahi huin kyunke audio mein
+  yehi alfaz pehle se bole gaye the — ab app ka text bhi wohi hai.
 
 Yehi reviewed text `_work/para-NN.jsonl` mein save hoti hai — repo aur
 audio dono isi ek text se bante hain.
