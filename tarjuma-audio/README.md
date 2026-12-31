@@ -1,0 +1,20 @@
+# Tarjuma Audio — Ayah-by-Ayah
+
+Maqsood-ul-Quran Urdu tarjume ki ayah-by-ayah audios. App in files ko fetch
+kar ke "Tarjuma Suno" feature dega. Mukammal plan: `docs/TARJUMA_AUDIO_PLAN.md`
+
+## Structure
+
+- `para-01/` … `para-30/` — har para ki MP3 files. File naam = global ayah id
+  (`0001.mp3` = Surah 1 Ayah 1 … `6236.mp3` = Surah 114 Ayah 6).
+- `_work/para-XX.jsonl` — har ayah ka asal Urdu tarjuma + Hindi script draft
+  jis par audio banegi. Review ke baad hi voice par jati hai.
+- `manifest.json` — progress (kitne paras / kitni ayahs tayyar).
+- `samples/` — voice selection / pilot ke test clips.
+
+## Rules
+
+1. Sirf **ek final male voice** poore Quran ke liye (selection baqi hai).
+2. Tarjuma har lafz Maqsood-ul-Quran ka hi hoga — sirf TTS input Hindi script mein.
+3. Kaam para-wise save hoga; har para `scripts/tarjuma-audio/` se banta hai.
+4. Ye files `public/` mein nahi jayengi (APK size), app online fetch + cache karega.

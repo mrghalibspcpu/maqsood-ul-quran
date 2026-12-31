@@ -28,3 +28,8 @@ npx cap sync android   # اینڈرائیڈ پروجیکٹ سنک
 
 ## APK بلڈ
 GitHub Actions ورک فلو (`.github/workflows/build-apk.yml`) خودکار طور پر سائن شدہ انسٹال ایبل APK (`Maqsood-ul-Quran-v1.0.0.apk`) تیار کر کے artifact کے طور پر اپ لوڈ کرتا ہے۔
+
+## ترجمہ آڈیو (Ayat-by-ayat Tarjuma Audio) — In Progress
+- منصوبہ: `docs/TARJUMA_AUDIO_PLAN.md` — har ayah ka Urdu tarjuma audio, para-wise `tarjuma-audio/para-01/` … `para-30/` mein save hoga.
+- Tariqa: tarjuma har lafz Maqsood-ul-Quran ka hi rahega; sirf voice (TTS) ke liye typing Hindi script mein hogi taake uchchar saaf ho. Sirf ek final male voice lagegi (selection jaroof).
+- Scripts: `scripts/tarjuma-audio/urdu_to_hindi.py`, `scripts/tarjuma-audio/update_manifest.py` · Progress: `tarjuma-audio/manifest.json`

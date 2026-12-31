@@ -1,0 +1,172 @@
+# Tarjuma Audio — Ayah-by-Ayah (Plan & Kaam ki Tartib)
+
+> Status: **Phase 0 — Voice selection (male) chala hua hai, bulk audio abhi shuru nahi.**
+> Ye document dost ki hidayat par banaya gaya hai. Pehle analysis, phir plan, phir kaam.
+
+---
+
+## 1. Aapki baat ki samajh (Analysis)
+
+1. **Tarjuma ki audios ayah-by-ayah** bana kar repo mein save karni hain, taake app
+   baad mein fetch kar ke **"Tarjuma Suno"** feature de sake.
+2. **Pehle voice samples check** karwane hain. **Sirf male voices.** Jo voice aap
+   final karenge, poore Quran ke tarjume mein **wahi ek voice** lagegi.
+3. Kaam **para-wise aage badhega aur har para save** hota jayega (Para 1 → 2 → … → 30).
+4. **Urdu pronunciation ke masle se bachne ke liye:** tarjuma har lafz mein
+   Maqsood-ul-Quran ka hi rahega, **lekin TTS (voice banane) ke liye typing Hindi
+   script (Devanagari) mein hogi**. Wajah: Urdu script mein aksar airaab (zabar, zer,
+   pesh) nahi hota, is liye machine aksar ghalat uchchar karti hai. Devanagari mein
+   har awaz saaf likhi hoti hai, is liye voice wohi Urdu alfaz saaf saaf bolti hai.
+   **App mein reader ko phir bhi Urdu script hi dikhega** — Hindi typing sirf
+   audio banane ke andar ka step hai, user ko nazar nahi aayega.
+5. Pehle plan banana hai aur samjh lena hai ke kya kehna chah rahe hain — yehi
+   document wo plan hai. **Ab kaam shuru hai.**
+
+## 2. Haqeeqat ka andaza (Scale) — gina gaya hai, andaza nahi
+
+| Cheez | Tadad |
+|---|---|
+| Kul ayahs | **6,236** |
+| Kul paras | **30** |
+| Urdu tarjume ke kul haroof (characters) | ~895,000 |
+| Urdu tarjume ke kul alfaz (words) | ~205,000 |
+| Andaz audio muddat | ~15–20 ghantay (poora Quran) |
+| Andaz MP3 size (saaf speech, kam bitrate) | har ayah ~40–90 KB → poora Quran taqreeban **300–500 MB** |
+
+Para-wise ayah counts (audio ka kaam is hisaab se hoga):
+
+| Para | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Ayahs | 148 | 111 | 125 | 132 | 124 | 111 | 148 | 142 | 159 | 128 |
+
+| Para | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Ayahs | 150 | 155 | 170 | 226 | 185 | 269 | 190 | 202 | 343 | 166 |
+
+| Para | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Ayahs | 179 | 163 | 175 | 363 | 246 | 195 | 399 | 137 | 431 | 564 |
+
+> Matlab ye kaam ek din mein poora hone wala nahi hai — is liye **para-wise,
+> chhote hisso mein** save karte jana hai, jaise aap ne kaha. Har para mukammal
+> hote hi wo hissa app mein chal jayega, baaqi paras baad mein aatay jayenge.
+
+## 3. Folder aur naam ki tartib (Repo mein kaise save hoga)
+
+```
+tarjuma-audio/
+├── README.md                  ← is system ki mukammal tafseel
+├── manifest.json              ← progress: har para mein kitni ayahs tayyar
+├── _work/
+│   ├── para-01.jsonl          ← Para 1 ka kaam: har ayah ka Urdu asal + Hindi script draft
+│   └── voice-audition-sample.md
+├── samples/                   ← voice selection ke test clips (final voice ke baad bhi reference)
+│   └── (pilot clips yahan aayenge)
+├── para-01/
+│   ├── manifest.json          ← Para 1 ki har ayah ki tafseel (file, surah, ayah)
+│   ├── 0001.mp3               ← Surah 1, Ayah 1 (global id = app ka Ayah.id)
+│   ├── 0002.mp3
+│   └── … (148 files)
+├── para-02/
+│   └── …
+└── … para-30 tak
+```
+
+Naam ka usool:
+
+- File ka naam = **global ayah id** (app ke data mein har ayah ka `id` 1…6236 pehle
+  se maujood hai, `public/data/surahs/*.json` mein). Is se app seedha:
+  `tarjuma-audio/para-01/0001.mp3` mang lega, koi talash nahi chahiye.
+- Har ayah ki **ek alag MP3 file** — taake user ek ayah bhi sun sake, aur poori
+  surah bhi ayah-ba-ayah bina ruke chal sake (bilkul tilawat wali tarah).
+
+⚠️ **Zaroori faisla (APK size):** ye MP3s `public/` mein **nahi** rakhe jayenge,
+warna poora audio APK ke andar band ho jayega aur APK 300+ MB ka ho jayega.
+Repo mein `tarjuma-audio/` (root) par save honge, aur app in ko **online fetch**
+karega (GitHub/jsDelivr CDN se) + Cache API mein save kar lega taake offline bhi
+chale — bilkul jaise abhi tilawat audio cache hoti hai (`src/lib/audioCache.ts`).
+
+## 4. Hindi-script pipeline (pronunciation wala hal)
+
+```
+Maqsood-ul-Quran Urdu tarjuma (asal, kabhi change nahi)
+        │
+        ▼  scripts/tarjuma-audio/urdu_to_hindi.py
+Hindi script (Devanagari) DRAFT — har ayah ke liye, para-wise .jsonl file mein
+        │
+        ▼  REVIEW step (zaroori)
+Har para ki Hindi script parh kar theek karna:
+  • mushkil alfaz ke saahi uchchar (اللہ → अल्लाह, قرآن → क़ुरआन, اسلام → इस्लाम…)
+  • qausain ( ) hatana — qausain wale alfaz bhi bole jayenge, sirf nishan nahi
+  • lambay jumlay: jahan zaroori ho wahan waqfa ( , / । ) saaf rakhna
+        │
+        ▼  Voice (sirf final male voice)
+Har ayah = ek MP3 file, tarjuma-audio/para-XX/NNNN.mp3 mein save
+        │
+        ▼
+Manifest update (scripts/tarjuma-audio/update_manifest.py) — progress ginna
+```
+
+Converter (`urdu_to_hindi.py`) khud-ba-khud harakat nahi lagata (Urdu mein hain
+hi nahi), wo harf-ba-harf Devanagari banata hai aur kuch aam alfaz ke liye
+**dictionary** rakhta hai (اللہ، میں، ہیں، اسلام، قرآن وغیرہ). Draft hamesha
+**insaan/aireview ke baad hi voice** par jayega — bina review ke koi audio nahi banegi.
+
+Ek haqiqi misaal (Surah Al-Fatiha, Ayah 1):
+
+| | Text |
+|---|---|
+| Urdu (asal, app mein dikhega) | تمام تعریفیں، شکر اور خوبیاں صرف اللہ ہی کے لیے ہیں، جو تمام جہانوں (اور نظاموں) کا پالنے والا، مالک اور پروردگار ہے۔ |
+| Hindi script (sirf voice ke liye) | तमाम तारीफ़ें, शुक्र और खूबियाँ सिर्फ़ अल्लाह ही के लिए हैं, जो तमाम जहानों और निज़ामों का पालने वाला, मालिक और परवरदिगार है। |
+
+## 5. Voice selection — steps
+
+1. **Sirf male** candidates ke samples aap ko check karwaye jayenge (narration style,
+   saaf, aahista, samajhne wala lehja — ye “tarjuma parhna” hai, telawat wala sur nahi).
+2. Sample text = asal tarjume ki ayahs (Al-Fatiha 1–2) Hindi script mein, taake
+   aap **leja + pronunciation dono** ek saath parakh saken.
+3. Aap jo **final** karenge — wahi voice ID poore 30 paras ke liye lock ho jayegi.
+   Beech mein voice change nahi hogi (warna har para alag alag lagay ga).
+4. Agar dono candidates pasand na aayen, naya jora (pair) manga liya jayega.
+
+Lock hone ke baad voice ki tafseel (naam/lehja) is file aur
+`tarjuma-audio/README.md` mein likh di jayegi taake har session ko pata chale
+ke konsi voice final hai.
+
+## 6. App mein feature (audio banne ke baad, Phase 3)
+
+Existing tilawat system (`useAudioPlayer`, PlayerCard, ReaderView) ko nahi chhuya
+jayega. Usi ke saath ek alag **Tarjuma source** juday ga:
+
+- Reader mein har ayah ke neeche **"ترجمہ سنیں"** chhota button (jo ayah ki apni
+  tarjuma-audio file bajayega) — aur PlayerCard mein Tilawat ⇄ Tarjuma toggle.
+- Agar file abhi mojood na ho (wo para abhi bana nahi), button saaf keh dega
+  "اس پارے کا ترجمہ آڈیو جلد آ رہا ہے" — app crash ya khali awaz nahi ayegi.
+- Playback: ayah-by-ayah aage barhna, auto-scroll, repeat — tilawat wala hi andaaz.
+- Download/cache: pehli dafa net se, phir offline (Cache API, maujooda tareeqa).
+
+## 7. Har para ki mukammal checklist
+
+1. ☐ `urdu_to_hindi.py --para N` chalana → `_work/para-NN.jsonl` draft
+2. ☐ Hindi script ki dictionary + uchchar review (mushkil alfaz theek)
+3. ☐ Har ayah ki MP3 banana (final male voice) → `para-NN/NNNN.mp3`
+4. ☐ Check: file count = para ki ayah count, 0-byte file koi nahi, naam sahi
+5. ☐ 5–10 ayahs sun kar tasdeeq (random + pehli/last ayah)
+6. ☐ `update_manifest.py` — progress 148/6236 … aise barhta jayega
+7. ☐ Git commit (para-wise, saaf message) — kaam save
+
+## 8. Phases
+
+| Phase | Kaam | Haal |
+|---|---|---|
+| 0 | Analysis + ye plan + converter pipeline + sample texts | ✅ **Shuru / is waqt yehi chal raha hai** |
+| 1 | Male voice samples → aap ki final selection | ⏳ Aap ke vote ka intezar |
+| 2 | Pilot: Al-Fatiha (7 ayahs) + Ayat-ul-Kursi — aap sun kar approve karenge | Voice lock ke baad |
+| 3 | Para 1 mukammal (148 ayahs) + app mein "Tarjuma Suno" pehla version | Pilot ke baad |
+| 4 | Para 2 → 30, ek ek karke, har para commit | Aage badhta jayega |
+
+> **Sach bat:** audio banane wala tool ek waqt mein 10 clips tak deta hai aur
+> har clip ki hadd 1500 haroof hai. Is liye 6,236 ayahs ka poora kaam kisi ek
+> session mein nahi ho sakta — ye kaam **kai sessions mein para-wise** mukammal
+> hoga. Har session mein jitna ban payega, utna save ho jayega aur manifest
+> hamesha batayega ke kahan tak pohnche hain. Aap bas "aage barhao" kehte jayenge.

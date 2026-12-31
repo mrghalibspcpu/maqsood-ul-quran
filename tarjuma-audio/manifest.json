@@ -1,0 +1,218 @@
+{
+  "total_ayahs": 6236,
+  "audio_files_ready": 0,
+  "progress_percent": 0.0,
+  "voice": "PENDING — male voice selection (Phase 1) baqi hai",
+  "paras": [
+    {
+      "para": 1,
+      "folder": "para-01",
+      "total_ayahs": 148,
+      "audio_files_ready": 0,
+      "status": "not-started"
+    },
+    {
+      "para": 2,
+      "folder": "para-02",
+      "total_ayahs": 111,
+      "audio_files_ready": 0,
+      "status": "not-started"
+    },
+    {
+      "para": 3,
+      "folder": "para-03",
+      "total_ayahs": 125,
+      "audio_files_ready": 0,
+      "status": "not-started"
+    },
+    {
+      "para": 4,
+      "folder": "para-04",
+      "total_ayahs": 132,
+      "audio_files_ready": 0,
+      "status": "not-started"
+    },
+    {
+      "para": 5,
+      "folder": "para-05",
+      "total_ayahs": 124,
+      "audio_files_ready": 0,
+      "status": "not-started"
+    },
+    {
+      "para": 6,
+      "folder": "para-06",
+      "total_ayahs": 111,
+      "audio_files_ready": 0,
+      "status": "not-started"
+    },
+    {
+      "para": 7,
+      "folder": "para-07",
+      "total_ayahs": 148,
+      "audio_files_ready": 0,
+      "status": "not-started"
+    },
+    {
+      "para": 8,
+      "folder": "para-08",
+      "total_ayahs": 142,
+      "audio_files_ready": 0,
+      "status": "not-started"
+    },
+    {
+      "para": 9,
+      "folder": "para-09",
+      "total_ayahs": 159,
+      "audio_files_ready": 0,
+      "status": "not-started"
+    },
+    {
+      "para": 10,
+      "folder": "para-10",
+      "total_ayahs": 128,
+      "audio_files_ready": 0,
+      "status": "not-started"
+    },
+    {
+      "para": 11,
+      "folder": "para-11",
+      "total_ayahs": 150,
+      "audio_files_ready": 0,
+      "status": "not-started"
+    },
+    {
+      "para": 12,
+      "folder": "para-12",
+      "total_ayahs": 170,
+      "audio_files_ready": 0,
+      "status": "not-started"
+    },
+    {
+      "para": 13,
+      "folder": "para-13",
+      "total_ayahs": 155,
+      "audio_files_ready": 0,
+      "status": "not-started"
+    },
+    {
+      "para": 14,
+      "folder": "para-14",
+      "total_ayahs": 226,
+      "audio_files_ready": 0,
+      "status": "not-started"
+    },
+    {
+      "para": 15,
+      "folder": "para-15",
+      "total_ayahs": 185,
+      "audio_files_ready": 0,
+      "status": "not-started"
+    },
+    {
+      "para": 16,
+      "folder": "para-16",
+      "total_ayahs": 269,
+      "audio_files_ready": 0,
+      "status": "not-started"
+    },
+    {
+      "para": 17,
+      "folder": "para-17",
+      "total_ayahs": 190,
+      "audio_files_ready": 0,
+      "status": "not-started"
+    },
+    {
+      "para": 18,
+      "folder": "para-18",
+      "total_ayahs": 202,
+      "audio_files_ready": 0,
+      "status": "not-started"
+    },
+    {
+      "para": 19,
+      "folder": "para-19",
+      "total_ayahs": 343,
+      "audio_files_ready": 0,
+      "status": "not-started"
+    },
+    {
+      "para": 20,
+      "folder": "para-20",
+      "total_ayahs": 166,
+      "audio_files_ready": 0,
+      "status": "not-started"
+    },
+    {
+      "para": 21,
+      "folder": "para-21",
+      "total_ayahs": 179,
+      "audio_files_ready": 0,
+      "status": "not-started"
+    },
+    {
+      "para": 22,
+      "folder": "para-22",
+      "total_ayahs": 163,
+      "audio_files_ready": 0,
+      "status": "not-started"
+    },
+    {
+      "para": 23,
+      "folder": "para-23",
+      "total_ayahs": 363,
+      "audio_files_ready": 0,
+      "status": "not-started"
+    },
+    {
+      "para": 24,
+      "folder": "para-24",
+      "total_ayahs": 175,
+      "audio_files_ready": 0,
+      "status": "not-started"
+    },
+    {
+      "para": 25,
+      "folder": "para-25",
+      "total_ayahs": 246,
+      "audio_files_ready": 0,
+      "status": "not-started"
+    },
+    {
+      "para": 26,
+      "folder": "para-26",
+      "total_ayahs": 195,
+      "audio_files_ready": 0,
+      "status": "not-started"
+    },
+    {
+      "para": 27,
+      "folder": "para-27",
+      "total_ayahs": 399,
+      "audio_files_ready": 0,
+      "status": "not-started"
+    },
+    {
+      "para": 28,
+      "folder": "para-28",
+      "total_ayahs": 137,
+      "audio_files_ready": 0,
+      "status": "not-started"
+    },
+    {
+      "para": 29,
+      "folder": "para-29",
+      "total_ayahs": 431,
+      "audio_files_ready": 0,
+      "status": "not-started"
+    },
+    {
+      "para": 30,
+      "folder": "para-30",
+      "total_ayahs": 564,
+      "audio_files_ready": 0,
+      "status": "not-started"
+    }
+  ]
+}
