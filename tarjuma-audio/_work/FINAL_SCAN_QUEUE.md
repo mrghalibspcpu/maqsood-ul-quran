@@ -5,11 +5,12 @@ par rukna nahi. Jo cheezein final full-scan mein check/fix hongi, woh yahan
 ikathi hoti jayengi. Har batch ke baad is list ko update karna hai.
 
 ## Abhi pending (missing clips)
-- [ ] **2:191 (id 198)** — moderation ne roka (standalone + dono
-  contexts + half-A + half-B — kul 5 koshishain). Agle cycle:
-  quarters (4 chhote tukray) ya phonetic variant tareeqa.
-- [ ] **2:208 (id 215)** — moderation ne roka (شیطان والا جملہ)۔
-  Agle cycle: context (2:207 ke saath) bana kar slice.
+- [ ] **2:191 (id 198)** — Q2/Q3 quarters ban gaye (`_work/save-191q2/q3.mp3`
+  mein reserve, git-untracked); Q1/Q4 ("قتل کر دو" والے hukmi jumlay)
+  rukay. Agle cycle: Q1/Q4 phonetic variant (कत्ल, nuqta ke baghair)
+  ya chhote tukray; phir silenceremove+concat se jorna.
+- (2:208 fix ho gaya — context 2:207 ke saath, 9.80s waqfay par
+  slice; final scan mein aaghaz sun kar confirm karna hai)
 ## Surah extraction test (user sawal — final scan mein)
 - [ ] Chhoti surah (maslan Al-Ikhlas, 4 ayahs) ek call mein bana kar
   silence-detect se ayah-by-ayah slice karna test karna: boundary sahi
