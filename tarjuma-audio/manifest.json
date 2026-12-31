@@ -1,15 +1,15 @@
 {
   "total_ayahs": 6236,
-  "audio_files_ready": 0,
-  "progress_percent": 0.0,
-  "voice": "PENDING — male voice selection (Phase 1) baqi hai",
+  "audio_files_ready": 8,
+  "progress_percent": 0.13,
+  "voice": "voice-00 — male, narration, language ur (Hindi-script input); user-selected final voice",
   "paras": [
     {
       "para": 1,
       "folder": "para-01",
       "total_ayahs": 148,
-      "audio_files_ready": 0,
-      "status": "not-started"
+      "audio_files_ready": 7,
+      "status": "in-progress"
     },
     {
       "para": 2,
@@ -22,8 +22,8 @@
       "para": 3,
       "folder": "para-03",
       "total_ayahs": 125,
-      "audio_files_ready": 0,
-      "status": "not-started"
+      "audio_files_ready": 1,
+      "status": "in-progress"
     },
     {
       "para": 4,

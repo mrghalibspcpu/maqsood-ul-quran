@@ -1,6 +1,6 @@
 # Tarjuma Audio — Ayah-by-Ayah (Plan & Kaam ki Tartib)
 
-> Status: **Phase 0 — Voice selection (male) chala hua hai, bulk audio abhi shuru nahi.**
+> Status: **Phase 1 mukammal — final male voice lock: `voice-00`. Phase 2 pilot (8 clips) tayyar, user approval baqi.**
 > Ye document dost ki hidayat par banaya gaya hai. Pehle analysis, phir plan, phir kaam.
 
 ---
@@ -159,9 +159,9 @@ jayega. Usi ke saath ek alag **Tarjuma source** juday ga:
 
 | Phase | Kaam | Haal |
 |---|---|---|
-| 0 | Analysis + ye plan + converter pipeline + sample texts | ✅ **Shuru / is waqt yehi chal raha hai** |
-| 1 | Male voice samples → aap ki final selection | ⏳ Aap ke vote ka intezar |
-| 2 | Pilot: Al-Fatiha (7 ayahs) + Ayat-ul-Kursi — aap sun kar approve karenge | Voice lock ke baad |
+| 0 | Analysis + ye plan + converter pipeline + sample texts | ✅ Mukammal (commit 2518d75) |
+| 1 | Male voice samples → aap ki final selection | ✅ **Done — voice-00 (male, narration, ur)** |
+| 2 | Pilot: Al-Fatiha (7 ayahs) + Ayat-ul-Kursi — aap sun kar approve karenge | ⏳ Clips tayyar (`para-01/0001-0007`, `para-03/0262`) — approval baqi |
 | 3 | Para 1 mukammal (148 ayahs) + app mein "Tarjuma Suno" pehla version | Pilot ke baad |
 | 4 | Para 2 → 30, ek ek karke, har para commit | Aage badhta jayega |
 

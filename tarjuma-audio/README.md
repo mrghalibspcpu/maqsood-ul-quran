@@ -14,7 +14,7 @@ kar ke "Tarjuma Suno" feature dega. Mukammal plan: `docs/TARJUMA_AUDIO_PLAN.md`
 
 ## Rules
 
-1. Sirf **ek final male voice** poore Quran ke liye (selection baqi hai).
+1. Sirf **ek final male voice** poore Quran ke liye — **LOCKED: `voice-00` (male, narration, ur, Hindi-script input)**, user-selected. Pilot: `samples/PILOT.md`.
 2. Tarjuma har lafz Maqsood-ul-Quran ka hi hoga — sirf TTS input Hindi script mein.
 3. Kaam para-wise save hoga; har para `scripts/tarjuma-audio/` se banta hai.
 4. Ye files `public/` mein nahi jayengi (APK size), app online fetch + cache karega.
