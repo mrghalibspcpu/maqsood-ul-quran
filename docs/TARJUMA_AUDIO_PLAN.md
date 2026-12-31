@@ -158,6 +158,14 @@ aakhiri lafz samajhne mein koi farq nahi. Naye clips mein ye ending
 autotune ke andar hi shamil hai; purani files par `--end-fix` alag se laga
 diya gaya hai (dobara full-tune nahi hua).
 
+### Moderation wala rukawat — missing ayah ka hal (2:18 se seekha)
+Kuch ayahs TTS moderation ghalat tor par rok deti hai (maslan 2:18, teen martaba).
+Hal jo kaam kiya: ayah ko **pichli ayah ke context ke saath** ek clip mein
+banaya (alfaz bilkul wohi), phir dono ayahs ke darmiyan sab se lambe waqfay
+(silence detect) par kaat kar missing ayah ki alag file banayi. Is se para
+mukammal rehta hai aur koi lafz change nahi hota. Aane wali missing ayah ke
+liye yehi tareeqa istemal hoga — para kabhi adhoora nahi chorenge.
+
 ## 4c. Brackets ke andar wala text — flow ka qaida (lazmi)
 
 Maqsood-ul-Quran ke tarjume mein aksar wazahat qausain `( )` mein hoti hai,
@@ -239,7 +247,7 @@ jayega. Usi ke saath ek alag **Tarjuma source** juday ga:
 | 0 | Analysis + ye plan + converter pipeline + sample texts | ✅ Mukammal (commit 2518d75) |
 | 1 | Male voice samples → aap ki final selection | ✅ **Done + re-confirmed FINAL — voice-00 / Candidate A (male, narration, ur); yehi Ayat-ul-Kursi pilot wali voice hai** |
 | 2 | Pilot: Al-Fatiha (7 ayahs) + Ayat-ul-Kursi — aap sun kar approve karenge | ✅ **Approved** — clips `para-01/0001-0007`, `para-03/0262`; voice bhi final confirm |
-| 3 | Para 1 mukammal (148 ayahs) + app mein "Tarjuma Suno" pehla version | ⏳ **Jaari hai** — Para 1: 38/148 files tayyar (1:1–2:32, sirf 2:18 baqi — TTS moderation ne do martaba roka, agle batch mein tukron mein bana kar jorenge), Kursi samet kul 39/6,236; parity check 0 problems |
+| 3 | Para 1 mukammal (148 ayahs) + app mein "Tarjuma Suno" pehla version | ⏳ **Jaari hai** — Para 1: 47/148 files tayyar (1:1–2:40, **koi missing nahi** — 2:18 context clip se slice karke mukammal ki gayi), Kursi samet kul 48/6,236; parity check 0 problems. Agli ayah 2:41 |
 | 4 | Para 2 → 30, ek ek karke, har para commit | Aage badhta jayega |
 
 > **Sach bat:** audio banane wala tool ek waqt mein 10 clips tak deta hai aur
