@@ -9,6 +9,13 @@ ikathi hoti jayengi. Har batch ke baad is list ko update karna hai.
   spelling variant ke saath; final scan mein jor ki jagah sun kar confirm
   karni hai)
 
+## Surah extraction test (user sawal — final scan mein)
+- [ ] Chhoti surah (maslan Al-Ikhlas, 4 ayahs) ek call mein bana kar
+  silence-detect se ayah-by-ayah slice karna test karna: boundary sahi
+  kat-ti hai ya nahi. Agar reliable hua to chhoti surahs par ye tareeqa
+  istemal hoga; lambi surahs ayah-by-ayah hi rahengi (1500 haroof ki hadd
+  + moderation chunk risk). Natija yahan note karna.
+
 ## Har para ke baad automatic checks (script se)
 - [ ] `check_parity.py --para N` → 0 problems
 - [ ] File continuity: para ki har id ki MP3 mojood, koi missing nahi
