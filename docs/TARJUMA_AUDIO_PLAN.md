@@ -247,7 +247,7 @@ jayega. Usi ke saath ek alag **Tarjuma source** juday ga:
 | 0 | Analysis + ye plan + converter pipeline + sample texts | ✅ Mukammal (commit 2518d75) |
 | 1 | Male voice samples → aap ki final selection | ✅ **Done + re-confirmed FINAL — voice-00 / Candidate A (male, narration, ur); yehi Ayat-ul-Kursi pilot wali voice hai** |
 | 2 | Pilot: Al-Fatiha (7 ayahs) + Ayat-ul-Kursi — aap sun kar approve karenge | ✅ **Approved** — clips `para-01/0001-0007`, `para-03/0262`; voice bhi final confirm |
-| 3 | Para 1 mukammal (148 ayahs) + app mein "Tarjuma Suno" pehla version | ⏳ **Jaari hai (continuous loop mode)** — Para 1: 144/148 files (1:1–2:137, **koi missing nahi**), Kursi samet kul 145/6,236; parity 0, QA scan 0 flagged. Agli ayah 2:138 (sirf 4 baqi hain phir Para 1 mukammal)
+| 3 | Para 1 mukammal (148 ayahs) + app mein "Tarjuma Suno" pehla version | ⏳ **Jaari hai (continuous loop mode)** — **Para 1 mukammal: 148/148** (1:1–2:141, koi missing nahi); Para 2 shuru: 6/111 (2:142–2:147). Kursi samet kul 155/6,236; parity 0, QA scan 0 flagged. Agli ayah 2:148 (id 155). Chunk mode cancelled (no-compromise policy)
 | 4 | Para 2 → 30, ek ek karke, har para commit | Aage badhta jayega |
 
 > **Sach bat:** audio banane wala tool ek waqt mein 10 clips tak deta hai aur
