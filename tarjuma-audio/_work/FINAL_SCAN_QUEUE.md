@@ -5,9 +5,10 @@ par rukna nahi. Jo cheezein final full-scan mein check/fix hongi, woh yahan
 ikathi hoti jayengi. Har batch ke baad is list ko update karna hai.
 
 ## Abhi pending (missing clips)
-- [ ] **2:85 (id 92)** — moderation ne roka. Agle cycle mein pehle
-  pichli ayah (2:84) ke context ke saath bana kar lambe waqfay par slice
-  karni hai. Text _work mein ready hai.
+- [ ] **2:85 (id 92)** — moderation ne roka (standalone + dono context
+  combinations: 2:84+2:85 aur 2:85+2:86). Agle cycle mein split-halves
+  tareeqa (2:50 ki tarah: do tukde bana kar concat) use karna hai.
+  Text _work mein ready hai.
 ## Surah extraction test (user sawal — final scan mein)
 - [ ] Chhoti surah (maslan Al-Ikhlas, 4 ayahs) ek call mein bana kar
   silence-detect se ayah-by-ayah slice karna test karna: boundary sahi
