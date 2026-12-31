@@ -5,9 +5,12 @@ par rukna nahi. Jo cheezein final full-scan mein check/fix hongi, woh yahan
 ikathi hoti jayengi. Har batch ke baad is list ko update karna hai.
 
 ## Abhi pending (missing clips)
-- [ ] **2:191 (id 198)** — Q2/Q3 quarters ban gaye (`_work/save-191q2/q3.mp3`
-  mein reserve, git-untracked); Q1/Q4 ("قتل کر دو" والے hukmi jumlay)
-  rukay. Agle cycle: Q1/Q4 phonetic variant (कत्ल, nuqta ke baghair)
+- [ ] **2:191 (id 198)** — FINAL SCAN tak park: standalone, dono
+  contexts, halves, quarters aur phonetic variants (7 koshishain)
+  sab rukay — sirf hukmi jumlay (Q1/Q4) rukte hain, bayani hisse
+  (Q2/Q3) ban kar `_work/save-191q2/q3.mp3` mein reserve hain.
+  Final scan mein: triple-context ya naye tareeqay se Q1/Q4 bana
+  kar concat karna hai.
   ya chhote tukray; phir silenceremove+concat se jorna.
 - (2:208 fix ho gaya — context 2:207 ke saath, 9.80s waqfay par
   slice; final scan mein aaghaz sun kar confirm karna hai)
