@@ -1,6 +1,6 @@
 # Audio QA Scan Report
 
-Kul files check: **578** — flagged: **0**
+Kul files check: **584** — flagged: **0**
 
 ## Flagged files (masla ho sakta hai — sun kar confirm karein)
 
@@ -588,3 +588,9 @@ Kul files check: **578** — flagged: **0**
 | 0579.mp3 | 12.9 | 76 | -16.8 | -1.7 | mono | OK |
 | 0580.mp3 | 13.2 | 78 | -17.1 | -1.7 | mono | OK |
 | 0581.mp3 | 19.1 | 113 | -16.4 | -1.8 | mono | OK |
+| 0583.mp3 | 33.2 | 195 | -16.2 | -1.7 | mono | OK |
+| 0587.mp3 | 33.3 | 196 | -16.4 | -1.4 | mono | OK |
+| 0588.mp3 | 28.6 | 168 | -16.4 | -1.7 | mono | OK |
+| 0589.mp3 | 10.7 | 63 | -16.3 | -1.7 | mono | OK |
+| 0590.mp3 | 24.6 | 145 | -16.7 | -1.3 | mono | OK |
+| 0591.mp3 | 10.0 | 59 | -16.5 | -1.8 | mono | OK |
