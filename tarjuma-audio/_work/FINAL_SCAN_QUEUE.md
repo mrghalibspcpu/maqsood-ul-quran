@@ -92,12 +92,15 @@ ikathi hoti jayengi. Har batch ke baad is list ko update karna hai.
   "rate limited" error diya aur us turn ki 10 attempts zaya ho gayin.
   Aagay: generation chhote batches (5+5) ya ek ek karke bhejni hai.
 ## Context-queued (agle cycle retry)
-- [ ] **5:28 (id 697)** — standalone moderation-blocked ("तुम्हारे क़त्ल के लिए अपना हाथ" trigger).
-  Recovery: context clip 696+697 ek saath, boundary waqfay par slice.
-- [ ] **5:30 (id 699)** — standalone moderation-blocked ("क़त्ल कर डाला").
-  Recovery: context clip 698+699.
-- [ ] **5:32 (id 701)** — standalone moderation-blocked ("तमाम इंसानों को क़त्ल कर दिया").
-  Recovery: context clip 700+701.
-- [ ] **5:33 (id 702)** — standalone moderation-blocked ("सूली पर चढ़ा… हाथ पाँव काट").
-  Recovery: context clip 701+702; agar blocked to forward 702+703.
+- [ ] **5:28 (id 697)** — standalone + context (696+697) dono blocked → final-scan parked.
+  Plan: triple 695+696+697 ya forward 697+698.
+- [ ] **5:30 (id 699)** — standalone + context (698+699) dono blocked → final-scan parked.
+  Plan: triple 697+698+699 (697 banne ke baad) ya forward 699+700.
+- (5:32 fix ho gaya — context 700+701, 19.72s waqfay par slice; final scan mein aaghaz sun kar confirm karna hai)
+- [ ] **5:33 (id 702)** — standalone + context (701+702) dono blocked → final-scan parked.
+  Plan: forward 702+703.
 Texts para-06.jsonl mein reviewed-needs-gen saved hain.
+- [ ] **5:38 (id 707)** — standalone moderation-blocked ("हाथ काट डालो").
+  Recovery: agle cycle context 706+707. Text needs-gen saved hai.
+- [ ] **5:42 (id 711)** — generation text mein typo tha ("आप आप से" ki jagah "उन से") — ghalat clip delete kar diya.
+  Sahi text needs-gen saved hai; agle cycle sab se pehle regen.
