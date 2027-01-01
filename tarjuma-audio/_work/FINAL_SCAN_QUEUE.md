@@ -30,6 +30,10 @@ ikathi hoti jayengi. Har batch ke baad is list ko update karna hai.
 - (4:56 fix ho gaya — context 4:55 ke saath, 11.72s waqfay par slice;
   final scan mein aaghaz sun kar confirm karna hai)
 
+- [ ] **4:74 (id 567)** — standalone moderation-blocked ("वो मारा जाए" trigger lagta hai).
+  Recovery: agle cycle context clip 4:73 + 4:74 ek saath generate karke, ayah-boundary
+  waqfay par slice kar ke 4:74 alag karna. Text para-05.jsonl mein
+  reviewed-needs-gen saved hai. Identical standalone dobara submit na karein.
 ## Surah extraction test (user sawal — final scan mein)
 - [ ] Chhoti surah (maslan Al-Ikhlas, 4 ayahs) ek call mein bana kar
   silence-detect se ayah-by-ayah slice karna test karna: boundary sahi
