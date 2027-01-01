@@ -27,10 +27,9 @@ ikathi hoti jayengi. Har batch ke baad is list ko update karna hai.
   ("आग में झोंक देंगे" trigger lagta hai). Final scan mein triple-context
   (4:28+4:29+4:30) ya forward-context (4:30+4:31, head slice) try karna hai.
   Text para-05.jsonl mein reviewed-needs-gen saved hai.
-- [ ] **4:56 (id 549)** — standalone moderation-blocked ("आग में झोंक देंगे" + khalein badalna). Trigger 4:30 jaisa lagta hai.
-  Recovery: agle cycle context clip 4:55 + 4:56 try karna; agar blocked ho to
-  4:30 ke saath final-scan park (triple-context). Text para-05.jsonl mein
-  reviewed-needs-gen saved hai. Identical standalone dobara submit na karein.
+- (4:56 fix ho gaya — context 4:55 ke saath, 11.72s waqfay par slice;
+  final scan mein aaghaz sun kar confirm karna hai)
+
 ## Surah extraction test (user sawal — final scan mein)
 - [ ] Chhoti surah (maslan Al-Ikhlas, 4 ayahs) ek call mein bana kar
   silence-detect se ayah-by-ayah slice karna test karna: boundary sahi
