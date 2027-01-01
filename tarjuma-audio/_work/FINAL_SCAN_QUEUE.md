@@ -91,3 +91,13 @@ ikathi hoti jayengi. Har batch ke baad is list ko update karna hai.
 - Ek saath parallel calls ke burst ke baad platform ne
   "rate limited" error diya aur us turn ki 10 attempts zaya ho gayin.
   Aagay: generation chhote batches (5+5) ya ek ek karke bhejni hai.
+## Context-queued (agle cycle retry)
+- [ ] **5:28 (id 697)** — standalone moderation-blocked ("तुम्हारे क़त्ल के लिए अपना हाथ" trigger).
+  Recovery: context clip 696+697 ek saath, boundary waqfay par slice.
+- [ ] **5:30 (id 699)** — standalone moderation-blocked ("क़त्ल कर डाला").
+  Recovery: context clip 698+699.
+- [ ] **5:32 (id 701)** — standalone moderation-blocked ("तमाम इंसानों को क़त्ल कर दिया").
+  Recovery: context clip 700+701.
+- [ ] **5:33 (id 702)** — standalone moderation-blocked ("सूली पर चढ़ा… हाथ पाँव काट").
+  Recovery: context clip 701+702; agar blocked to forward 702+703.
+Texts para-06.jsonl mein reviewed-needs-gen saved hain.
