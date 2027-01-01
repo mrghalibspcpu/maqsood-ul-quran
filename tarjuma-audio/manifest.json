@@ -1,7 +1,7 @@
 {
   "total_ayahs": 6236,
-  "audio_files_ready": 637,
-  "progress_percent": 10.21,
+  "audio_files_ready": 647,
+  "progress_percent": 10.38,
   "voice": "voice-00 — male, narration, language ur (Hindi-script input); FINAL confirmed by user (same voice as Ayat-ul-Kursi pilot)",
   "paras": [
     {
@@ -43,7 +43,7 @@
       "para": 6,
       "folder": "para-06",
       "total_ayahs": 111,
-      "audio_files_ready": 5,
+      "audio_files_ready": 15,
       "status": "in-progress"
     },
     {
