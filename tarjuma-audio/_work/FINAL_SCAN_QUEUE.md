@@ -107,5 +107,5 @@ Texts para-06.jsonl mein reviewed-needs-gen saved hain.
   Plan: forward 739+740. Text needs-gen saved hai.
 - [ ] **5:95 (id 764)** — standalone + context (763+764) dono blocked → final-scan parked.
   Plan: forward 764+765. Text needs-gen saved hai.
-- [ ] **6:6 (id 795)** — standalone moderation-blocked ("हलाक कर डाला" x2).
-  Recovery: agle cycle context 794+795. Text needs-gen saved hai.
+- [ ] **6:6 (id 795)** — standalone + context (794+795) dono blocked → final-scan parked.
+  Plan: forward 795+796. Text needs-gen saved hai.
