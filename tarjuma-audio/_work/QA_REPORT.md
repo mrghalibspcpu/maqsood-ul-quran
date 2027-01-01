@@ -1,6 +1,6 @@
 # Audio QA Scan Report
 
-Kul files check: **698** — flagged: **0**
+Kul files check: **707** — flagged: **0**
 
 ## Flagged files (masla ho sakta hai — sun kar confirm karein)
 
@@ -708,3 +708,12 @@ Kul files check: **698** — flagged: **0**
 | 0708.mp3 | 13.2 | 78 | -16.4 | -1.6 | mono | OK |
 | 0709.mp3 | 13.8 | 82 | -16.5 | -1.7 | mono | OK |
 | 0710.mp3 | 50.8 | 298 | -16.0 | -1.6 | mono | OK |
+| 0711.mp3 | 28.4 | 167 | -16.5 | -1.6 | mono | OK |
+| 0712.mp3 | 12.7 | 75 | -16.5 | -1.7 | mono | OK |
+| 0713.mp3 | 35.4 | 208 | -17.0 | -1.4 | mono | OK |
+| 0714.mp3 | 29.1 | 171 | -16.8 | -1.5 | mono | OK |
+| 0715.mp3 | 20.5 | 121 | -16.6 | -1.5 | mono | OK |
+| 0716.mp3 | 14.0 | 82 | -16.4 | -1.8 | mono | OK |
+| 0717.mp3 | 44.4 | 261 | -16.4 | -1.3 | mono | OK |
+| 0718.mp3 | 25.4 | 149 | -16.7 | -1.7 | mono | OK |
+| 0719.mp3 | 9.5 | 56 | -16.5 | -1.5 | mono | OK |
