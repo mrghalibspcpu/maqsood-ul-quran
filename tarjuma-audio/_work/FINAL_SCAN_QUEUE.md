@@ -38,17 +38,19 @@ ikathi hoti jayengi. Har batch ke baad is list ko update karna hai.
   ("उन्हें पकड़ लो और क़त्ल कर दो" imperative). Final scan mein triple-context
   (4:87+4:88+4:89) ya forward-context (4:89+4:90) try karna hai.
   Text para-05.jsonl mein reviewed-needs-gen saved hai.
-- [ ] **4:91 (id 584)** — standalone moderation-blocked ("उन्हें पकड़ लो और क़त्ल कर दो" imperative).
-  Recovery: agle cycle context clip 4:90 + 4:91 ek saath, boundary waqfay par slice.
-  Agar blocked ho to 4:89 ke saath final-scan park. Text para-05.jsonl mein
-  reviewed-needs-gen saved hai. Identical standalone dobara submit na karein.
-- [ ] **4:92 (id 585)** — standalone moderation-blocked ("کسی مؤمن کو قتل کرے" / diyyat cluster).
-  Recovery: agle cycle context clip 4:91 + 4:92 (text-only context; 4:91 ki audio pending
-  hai lekin clip ke liye sirf text chahiye) ya 4:92+4:93 forward slice. Agar blocked ho
-  to final-scan park. Text para-05.jsonl mein reviewed-needs-gen saved hai.
-- [ ] **4:93 (id 586)** — standalone moderation-blocked ("جان بوجھ کر قتل کرے" + laanat).
-  Recovery: agle cycle context clip 4:92 + 4:93 ya forward 4:93+4:94 head slice.
-  Agar blocked ho to final-scan park. Text para-05.jsonl mein saved hai.
+- [ ] **4:91 (id 584)** — FINAL SCAN tak park: standalone + 4:90-context dono blocked
+  ("उन्हें पकड़ लो और क़त्ल कर दो" imperative; 4:89 jaisa hi khunrezi cluster).
+  Final scan: triple-context / forward-context / quarters method try karna hai.
+  Text para-05.jsonl mein reviewed-needs-gen saved hai.
+- [ ] **4:92 (id 585)** — FINAL SCAN tak park: standalone + 4:91-context dono blocked
+  ("کسی مؤمن کو قتل کرے" / diyyat cluster). Final scan: triple/forward/quarters method.
+  Text para-05.jsonl mein reviewed-needs-gen saved hai.
+- [ ] **4:93 (id 586)** — FINAL SCAN tak park: standalone + 4:92-context dono blocked
+  ("جان بوجھ کر قتل کرے"). Final scan: triple/forward/quarters method.
+  Text para-05.jsonl mein reviewed-needs-gen saved hai.
+- [ ] **4:102 (id 595)** — standalone moderation-blocked ("زور دار حملہ کر دیں" / hathiyar cluster).
+  Recovery: agle cycle context clip 4:101 + 4:102 ek saath, boundary waqfay par slice.
+  Agar blocked ho to final-scan park. Text para-05.jsonl mein reviewed-needs-gen saved hai.
 ## Surah extraction test (user sawal — final scan mein)
 - [ ] Chhoti surah (maslan Al-Ikhlas, 4 ayahs) ek call mein bana kar
   silence-detect se ayah-by-ayah slice karna test karna: boundary sahi
