@@ -56,9 +56,8 @@ ikathi hoti jayengi. Har batch ke baad is list ko update karna hai.
   final scan mein aaghaz sun kar confirm karna hai)
 - (4:119 fix ho gaya — context 4:118 ke saath, 10.57s waqfay par slice;
   final scan mein aaghaz sun kar confirm karna hai)
-- [ ] **4:133 (id 626)** — standalone moderation-blocked ("तुम्हें ख़त्म कर दे" trigger lagta hai).
-  Recovery: agle cycle context clip 4:132 + 4:133 ek saath, boundary waqfay par slice.
-  Agar blocked ho to final-scan park. Text para-05.jsonl mein reviewed-needs-gen saved hai.
+- (4:133 fix ho gaya — context 4:132 ke saath, 8.51s waqfay par slice;
+  final scan mein aaghaz sun kar confirm karna hai)
 ## Surah extraction test (user sawal — final scan mein)
 - [ ] Chhoti surah (maslan Al-Ikhlas, 4 ayahs) ek call mein bana kar
   silence-detect se ayah-by-ayah slice karna test karna: boundary sahi
