@@ -1,6 +1,6 @@
 # Audio QA Scan Report
 
-Kul files check: **791** — flagged: **0**
+Kul files check: **801** — flagged: **0**
 
 ## Flagged files (masla ho sakta hai — sun kar confirm karein)
 
@@ -801,3 +801,13 @@ Kul files check: **791** — flagged: **0**
 | 0804.mp3 | 7.2 | 43 | -16.3 | -2.2 | mono | OK |
 | 0805.mp3 | 8.7 | 52 | -17.1 | -1.8 | mono | OK |
 | 0806.mp3 | 12.1 | 72 | -16.5 | -1.8 | mono | OK |
+| 0807.mp3 | 7.2 | 43 | -16.8 | -1.8 | mono | OK |
+| 0808.mp3 | 32.0 | 188 | -16.4 | -1.7 | mono | OK |
+| 0809.mp3 | 14.6 | 86 | -16.6 | -1.9 | mono | OK |
+| 0810.mp3 | 10.4 | 61 | -16.8 | -1.6 | mono | OK |
+| 0811.mp3 | 10.8 | 64 | -16.9 | -1.9 | mono | OK |
+| 0812.mp3 | 10.7 | 64 | -16.8 | -1.7 | mono | OK |
+| 0813.mp3 | 8.7 | 52 | -16.7 | -1.8 | mono | OK |
+| 0814.mp3 | 22.9 | 135 | -16.6 | -1.7 | mono | OK |
+| 0815.mp3 | 12.6 | 74 | -16.6 | -1.7 | mono | OK |
+| 0816.mp3 | 14.1 | 83 | -16.5 | -1.8 | mono | OK |
