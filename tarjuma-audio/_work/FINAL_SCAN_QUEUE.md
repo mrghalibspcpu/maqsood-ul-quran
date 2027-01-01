@@ -20,6 +20,10 @@ ikathi hoti jayengi. Har batch ke baad is list ko update karna hai.
   ya chhote tukray; phir silenceremove+concat se jorna.
 - (2:208 fix ho gaya — context 2:207 ke saath, 9.80s waqfay par
   slice; final scan mein aaghaz sun kar confirm karna hai)
+- [ ] **4:15 (id 508)** — standalone moderation-blocked ("घरों में बन्द रखो").
+  Recovery: context clip 4:14 + 4:15 ek saath generate karke, ayah-boundary
+  waqfay par slice kar ke 4:15 alag karna. Text para-04.jsonl mein
+  reviewed-needs-gen saved hai. Identical standalone dobara submit na karein.
 ## Surah extraction test (user sawal — final scan mein)
 - [ ] Chhoti surah (maslan Al-Ikhlas, 4 ayahs) ek call mein bana kar
   silence-detect se ayah-by-ayah slice karna test karna: boundary sahi
