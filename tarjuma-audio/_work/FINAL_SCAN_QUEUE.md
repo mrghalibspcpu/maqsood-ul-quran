@@ -52,11 +52,12 @@ ikathi hoti jayengi. Har batch ke baad is list ko update karna hai.
   ("زور دار حملہ کر دیں" / hathiyar cluster). Final scan: triple-context
   (4:100+4:101+4:102) ya forward-context (4:102+4:103) try karna hai.
   Text para-05.jsonl mein reviewed-needs-gen saved hai.
-- [ ] **4:117 (id 610)** — standalone moderation-blocked ("सिर्फ़ औरतों को पुकारते हैं" trigger lagta hai).
-  Recovery: agle cycle context clip 4:116 + 4:117 ek saath, boundary waqfay par slice.
-  Agar blocked ho to final-scan park. Text para-05.jsonl mein reviewed-needs-gen saved hai.
-- [ ] **4:119 (id 612)** — standalone moderation-blocked ("जानवरों के कान चीरेंगे" trigger lagta hai).
-  Recovery: agle cycle context clip 4:118 + 4:119 ek saath, boundary waqfay par slice.
+- (4:117 fix ho gaya — context 4:116 ke saath, 15.80s waqfay par slice;
+  final scan mein aaghaz sun kar confirm karna hai)
+- (4:119 fix ho gaya — context 4:118 ke saath, 10.57s waqfay par slice;
+  final scan mein aaghaz sun kar confirm karna hai)
+- [ ] **4:133 (id 626)** — standalone moderation-blocked ("तुम्हें ख़त्म कर दे" trigger lagta hai).
+  Recovery: agle cycle context clip 4:132 + 4:133 ek saath, boundary waqfay par slice.
   Agar blocked ho to final-scan park. Text para-05.jsonl mein reviewed-needs-gen saved hai.
 ## Surah extraction test (user sawal — final scan mein)
 - [ ] Chhoti surah (maslan Al-Ikhlas, 4 ayahs) ek call mein bana kar
