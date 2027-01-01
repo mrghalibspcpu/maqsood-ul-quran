@@ -23,10 +23,10 @@ ikathi hoti jayengi. Har batch ke baad is list ko update karna hai.
 - (4:15 fix ho gaya — context 4:14 ke saath, 13.40s waqfay par slice;
   final scan mein aaghaz sun kar confirm karna hai)
 
-- [ ] **4:30 (id 523)** — standalone moderation-blocked ("आग में झोंक देंगे").
-  Recovery: context clip 4:29 + 4:30 ek saath generate karke, ayah-boundary
-  waqfay par slice kar ke 4:30 alag karna. Text para-05.jsonl mein
-  reviewed-needs-gen saved hai. Identical standalone dobara submit na karein.
+- [ ] **4:30 (id 523)** — FINAL SCAN tak park: standalone + 4:29-context dono blocked
+  ("आग में झोंक देंगे" trigger lagta hai). Final scan mein triple-context
+  (4:28+4:29+4:30) ya forward-context (4:30+4:31, head slice) try karna hai.
+  Text para-05.jsonl mein reviewed-needs-gen saved hai.
 ## Surah extraction test (user sawal — final scan mein)
 - [ ] Chhoti surah (maslan Al-Ikhlas, 4 ayahs) ek call mein bana kar
   silence-detect se ayah-by-ayah slice karna test karna: boundary sahi
