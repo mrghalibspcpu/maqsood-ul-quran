@@ -48,9 +48,10 @@ ikathi hoti jayengi. Har batch ke baad is list ko update karna hai.
 - [ ] **4:93 (id 586)** — FINAL SCAN tak park: standalone + 4:92-context dono blocked
   ("جان بوجھ کر قتل کرے"). Final scan: triple/forward/quarters method.
   Text para-05.jsonl mein reviewed-needs-gen saved hai.
-- [ ] **4:102 (id 595)** — standalone moderation-blocked ("زور دار حملہ کر دیں" / hathiyar cluster).
-  Recovery: agle cycle context clip 4:101 + 4:102 ek saath, boundary waqfay par slice.
-  Agar blocked ho to final-scan park. Text para-05.jsonl mein reviewed-needs-gen saved hai.
+- [ ] **4:102 (id 595)** — FINAL SCAN tak park: standalone + 4:101-context dono blocked
+  ("زور دار حملہ کر دیں" / hathiyar cluster). Final scan: triple-context
+  (4:100+4:101+4:102) ya forward-context (4:102+4:103) try karna hai.
+  Text para-05.jsonl mein reviewed-needs-gen saved hai.
 ## Surah extraction test (user sawal — final scan mein)
 - [ ] Chhoti surah (maslan Al-Ikhlas, 4 ayahs) ek call mein bana kar
   silence-detect se ayah-by-ayah slice karna test karna: boundary sahi

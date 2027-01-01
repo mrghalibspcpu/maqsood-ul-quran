@@ -247,7 +247,7 @@ jayega. Usi ke saath ek alag **Tarjuma source** juday ga:
 | 0 | Analysis + ye plan + converter pipeline + sample texts | ✅ Mukammal (commit 2518d75) |
 | 1 | Male voice samples → aap ki final selection | ✅ **Done + re-confirmed FINAL — voice-00 / Candidate A (male, narration, ur); yehi Ayat-ul-Kursi pilot wali voice hai** |
 | 2 | Pilot: Al-Fatiha (7 ayahs) + Ayat-ul-Kursi — aap sun kar approve karenge | ✅ **Approved** — clips `para-01/0001-0007`, `para-03/0262`; voice bhi final confirm |
-| 3 | Para 1 mukammal (148 ayahs) + app mein "Tarjuma Suno" pehla version | ⏳ **Jaari hai (continuous loop mode)** — **Para 1 mukammal: 148/148** (1:1–2:141, koi missing nahi); Para 2: 110/111 files (2:142–2:252, missing sirf 2:191 — final-scan queue mein park, Q2/Q3 reserve). Para 3: 125/125 mukammal. Para 4: 132/132 mukammal (3:92–4:23). Para 5: 75/124 files (4:24–4:105; missing 4:30/4:74/4:89/4:91-93 park + 4:102 context-queued). Kul 590/6,236; parity 0, QA scan 0 flagged. Agli ayah 4:102 retry (id 595), phir 4:106 (id 599).
+| 3 | Para 1 mukammal (148 ayahs) + app mein "Tarjuma Suno" pehla version | ⏳ **Jaari hai (continuous loop mode)** — **Para 1 mukammal: 148/148** (1:1–2:141, koi missing nahi); Para 2: 110/111 files (2:142–2:252, missing sirf 2:191 — final-scan queue mein park, Q2/Q3 reserve). Para 3: 125/125 mukammal. Para 4: 132/132 mukammal (3:92–4:23). Para 5: 75/124 files (4:24–4:105 done; 4:106–4:114 texts needs-gen saved — rate-limit). Kul 590/6,236; parity 0, QA scan 0 flagged. Agli ayahs 4:106–4:114 (ids 599–607) generate karni hain; park: 4:30/4:74/4:89/4:91-93/4:102.
 | 4 | Para 2 → 30, ek ek karke, har para commit | Aage badhta jayega |
 
 > **Sach bat:** audio banane wala tool ek waqt mein 10 clips tak deta hai aur
