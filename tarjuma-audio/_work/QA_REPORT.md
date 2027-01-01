@@ -1,10 +1,10 @@
 # Audio QA Scan Report
 
-Kul files check: **677** — flagged: **1**
+Kul files check: **677** — flagged: **0**
 
 ## Flagged files (masla ho sakta hai — sun kar confirm karein)
 
-- `tarjuma-audio/para-06/0676.mp3` (17.3s, mean -16.9dB, peak -0.4dB): peak -0.4 dB — clipping risk
+- (koi nahi — sab files decode theek, awaz mojood, koi break nahi)
 
 ## Summary (sab files)
 
@@ -677,7 +677,7 @@ Kul files check: **677** — flagged: **1**
 | 0673.mp3 | 31.8 | 187 | -16.4 | -1.5 | mono | OK |
 | 0674.mp3 | 38.6 | 227 | -16.8 | -1.2 | mono | OK |
 | 0675.mp3 | 41.6 | 244 | -16.4 | -1.8 | mono | OK |
-| 0676.mp3 | 17.3 | 102 | -16.9 | -0.4 | mono | peak -0.4 dB — clipping risk |
+| 0676.mp3 | 17.3 | 102 | -19.3 | -1.8 | mono | OK |
 | 0677.mp3 | 22.0 | 130 | -16.6 | -1.4 | mono | OK |
 | 0678.mp3 | 9.6 | 57 | -16.7 | -1.7 | mono | OK |
 | 0679.mp3 | 7.0 | 42 | -16.6 | -1.8 | mono | OK |
