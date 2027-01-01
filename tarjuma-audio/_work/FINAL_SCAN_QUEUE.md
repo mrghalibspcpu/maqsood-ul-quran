@@ -103,3 +103,5 @@ Texts para-06.jsonl mein reviewed-needs-gen saved hain.
 - [ ] **5:38 (id 707)** — standalone + context (706+707) dono blocked → final-scan parked.
   Plan: forward 707+708.
 - (5:42 regen ho gaya — sahi text se, typo wala clip pehle delete kar diya tha)
+- [ ] **5:70 (id 739)** — standalone moderation-blocked ("क़त्ल करते रहे").
+  Recovery: agle cycle context 738+739. Text needs-gen saved hai.
